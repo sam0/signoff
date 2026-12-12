@@ -1,6 +1,7 @@
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
+import { clientOptions, normalizeDatabaseUrl } from "./url";
 
 type Db = PostgresJsDatabase<typeof schema>;
 
@@ -12,7 +13,7 @@ export function getDb(): Db {
   if (globalForDb.signoffDb) return globalForDb.signoffDb;
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const client = postgres(url, { max: 5 });
+  const client = postgres(normalizeDatabaseUrl(url), { ...clientOptions, max: 5 });
   globalForDb.signoffDb = drizzle(client, { schema });
   return globalForDb.signoffDb;
 }

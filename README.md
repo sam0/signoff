@@ -44,6 +44,7 @@ This is step 1 of 5 from [SPEC.md](SPEC.md). What works today:
 - [x] `GET /api/proposals/:id` so an agent can check its proposal
 - [x] CLI to create, rotate, revoke and list agents
 - [x] A curl script that sends a fake GooglyIQ proposal
+- [x] Render Blueprint (`render.yaml`) for free-tier hosting, with Neon for Postgres
 - [ ] Inbox with approve, edit and reject (step 2)
 - [ ] Webhook delivery, outcome and metrics endpoints (step 3)
 - [ ] History, learnings view, signals panel, expiry, email nudge (step 4)
@@ -126,6 +127,25 @@ npm run agent:list
 
 ## Stack
 
-Next.js 16 (App Router), Postgres, Drizzle ORM, Zod. The plan is to deploy on Render with a Neon database, both on free tiers. Not deployed yet. Migrations are plain SQL files in [`drizzle/`](drizzle).
+Next.js 16 (App Router), Postgres, Drizzle ORM, Zod. Hosted on Render, with the database on Neon, both on free tiers. Migrations are plain SQL files in [`drizzle/`](drizzle).
 
 When you change `src/db/schema.ts`, run `npm run db:generate` to write a new migration, then `npm run db:migrate`.
+
+## Deploy (Render + Neon, free tiers)
+
+1. **Neon**: create a project in AWS US West 2 (Oregon), next to Render's Oregon region. Copy the connection string. The driver strips Neon's `channel_binding` parameter, so the string works as copied.
+2. **Render**: New, then Blueprint, then pick this repo. Render reads `render.yaml`, creates one free web service, and asks for `DATABASE_URL`. Paste the Neon string there, in the dashboard only.
+3. **First agent key**: Render's free plan has no shell, so run this from your own machine with the Neon string in your local `.env`:
+
+   ```bash
+   npm run db:migrate
+   npm run agent:create -- --name googlyiq
+   ```
+
+4. **Smoke test**: `SIGNOFF_URL=https://<your-service>.onrender.com ./scripts/seed-googlyiq.sh`
+
+Things to know about the free tiers:
+
+- Render's free service sleeps after 15 minutes with no traffic. The first request after that takes 30 to 60 seconds. Agents should use a generous timeout and retry.
+- Neon's free tier scales to zero when idle and has a monthly compute allowance. `/api/health` never touches the database, so Render's health checks don't keep Neon awake.
+- Migrations run on every start. Already-applied migrations are skipped.

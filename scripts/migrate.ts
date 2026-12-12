@@ -2,6 +2,7 @@ import "./env";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { clientOptions, normalizeDatabaseUrl } from "../src/db/url";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -9,7 +10,7 @@ if (!url) {
   process.exit(1);
 }
 
-const client = postgres(url, { max: 1, onnotice: () => {} });
+const client = postgres(normalizeDatabaseUrl(url), { ...clientOptions, max: 1, onnotice: () => {} });
 await migrate(drizzle(client), { migrationsFolder: "./drizzle" });
 await client.end();
 console.log("Migrations applied.");

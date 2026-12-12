@@ -5,8 +5,12 @@
 #   SIGNOFF_URL=http://localhost:3000 SIGNOFF_API_KEY=so_... ./scripts/seed-googlyiq.sh
 set -euo pipefail
 
-[ -f .env ] && set -a && . ./.env && set +a
+# Read SIGNOFF_* from .env without executing it (a Neon URL contains "&").
+# Values already set in the shell win.
+env_get() { [ -f .env ] && grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- || true; }
+: "${SIGNOFF_URL:=$(env_get SIGNOFF_URL)}"
 : "${SIGNOFF_URL:=http://localhost:3000}"
+: "${SIGNOFF_API_KEY:=$(env_get SIGNOFF_API_KEY)}"
 : "${SIGNOFF_API_KEY:?Set SIGNOFF_API_KEY (from npm run agent:create -- --name googlyiq)}"
 
 # Expires in 20 hours. GNU date first, then BSD/macOS date.
