@@ -35,6 +35,13 @@ When the results come in, Signoff compares them with the prediction. Over time t
 
 Signoff never posts anything itself, and it doesn't call an LLM. It routes decisions and keeps the record. Agents do the work.
 
+<p>
+  <img src="docs/screenshots/inbox.png" alt="Inbox on a phone" width="280">
+  <img src="docs/screenshots/detail.png" alt="Proposal detail with approve, edit and reject" width="280">
+</p>
+
+<sub>Sample data.</sub>
+
 ## Status
 
 Steps 1 and 2 of 5 from [SPEC.md](SPEC.md) are done. What works today:
