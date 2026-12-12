@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { METRIC_NAMES, type Decision, type Proposal } from "@/db/schema";
+import {
+  METRIC_NAMES,
+  type Decision,
+  type MetricSnapshot,
+  type Outcome,
+  type Proposal,
+} from "@/db/schema";
 
 const slug = /^[a-z0-9][a-z0-9_.-]*$/;
 
@@ -47,8 +53,62 @@ export const createProposalSchema = z
 
 export type CreateProposalInput = z.infer<typeof createProposalSchema>;
 
-// Shape returned by the API. snake_case to match what agents send.
-export function proposalToApi(p: Proposal, agentName: string, decision: Decision | null) {
+export const outcomeSchema = z
+  .object({
+    status: z.enum(["done", "failed"]),
+    result_url: httpUrl.optional(),
+    note: z.string().trim().min(1).max(5_000).optional(),
+  })
+  .strict();
+
+const count = z.number().int().nonnegative().max(2_000_000_000);
+
+// Metrics are running totals as of recorded_at, not deltas. Send a new
+// snapshot whenever you check; Signoff keeps every one.
+export const metricsSchema = z
+  .object({
+    views: count.optional(),
+    likes: count.optional(),
+    comments: count.optional(),
+    shares: count.optional(),
+    saves: count.optional(),
+    follows: count.optional(),
+    recorded_at: z.iso
+      .datetime({ offset: true })
+      .optional()
+      .refine((v) => v === undefined || new Date(v).getTime() <= Date.now() + 5 * 60_000, {
+        message: "recorded_at can't be in the future.",
+      }),
+  })
+  .strict()
+  .refine((m) => METRIC_NAMES.some((k) => m[k] !== undefined), {
+    message: `Send at least one of: ${METRIC_NAMES.join(", ")}.`,
+  });
+
+export type FullProposal = {
+  proposal: Proposal;
+  agentName: string;
+  agentCallbackUrl?: string | null;
+  decision: Decision | null;
+  outcome: Outcome | null;
+  latestMetrics: MetricSnapshot | null;
+};
+
+function metricsToApi(m: MetricSnapshot) {
+  return {
+    views: m.views,
+    likes: m.likes,
+    comments: m.comments,
+    shares: m.shares,
+    saves: m.saves,
+    follows: m.follows,
+    recorded_at: m.recordedAt.toISOString(),
+  };
+}
+
+// Shape returned by the API and sent in webhooks. snake_case to match what
+// agents send.
+export function proposalToApi({ proposal: p, agentName, decision, outcome, latestMetrics }: FullProposal) {
   return {
     id: p.id,
     agent: agentName,
@@ -79,5 +139,14 @@ export function proposalToApi(p: Proposal, agentName: string, decision: Decision
           decided_at: decision.decidedAt.toISOString(),
         }
       : null,
+    outcome: outcome
+      ? {
+          status: outcome.status,
+          result_url: outcome.resultUrl,
+          note: outcome.note,
+          reported_at: outcome.reportedAt.toISOString(),
+        }
+      : null,
+    latest_metrics: latestMetrics ? metricsToApi(latestMetrics) : null,
   };
 }

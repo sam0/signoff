@@ -13,7 +13,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "agent:create": "tsx scripts/agent-create.ts",
     "agent:revoke": "tsx scripts/agent-revoke.ts",
-    "agent:list": "tsx scripts/agent-list.ts"
+    "agent:list": "tsx scripts/agent-list.ts",
+    "agent:callback": "tsx scripts/agent-callback.ts"
   },
   "engines": {
     "node": ">=20"

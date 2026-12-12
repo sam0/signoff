@@ -92,8 +92,16 @@ export const decisions = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Webhook delivery to the agent's callback_url. Polling is the fallback.
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    deliveryAttempts: integer("delivery_attempts").notNull().default(0),
+    nextDeliveryAt: timestamp("next_delivery_at", { withTimezone: true }).defaultNow(),
+    lastDeliveryError: text("last_delivery_error"),
   },
-  (t) => [index("decisions_proposal_idx").on(t.proposalId)],
+  (t) => [
+    index("decisions_proposal_idx").on(t.proposalId),
+    index("decisions_undelivered_idx").on(t.nextDeliveryAt).where(sql`delivered_at IS NULL`),
+  ],
 );
 
 export const outcomes = pgTable(
@@ -105,6 +113,8 @@ export const outcomes = pgTable(
       .references(() => proposals.id),
     status: outcomeStatus("status").notNull(),
     resultUrl: text("result_url"),
+    // Why it failed, or anything else worth knowing about the run.
+    note: text("note"),
     reportedAt: timestamp("reported_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -148,3 +158,5 @@ export const signals = pgTable(
 export type Agent = typeof agents.$inferSelect;
 export type Proposal = typeof proposals.$inferSelect;
 export type Decision = typeof decisions.$inferSelect;
+export type Outcome = typeof outcomes.$inferSelect;
+export type MetricSnapshot = typeof metrics.$inferSelect;
