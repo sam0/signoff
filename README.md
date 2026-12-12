@@ -37,7 +37,7 @@ Signoff never posts anything itself, and it doesn't call an LLM. It routes decis
 
 ## Status
 
-This is step 1 of 5 from [SPEC.md](SPEC.md). What works today:
+Steps 1 and 2 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 
 - [x] Postgres schema for agents, proposals, decisions, outcomes, metrics, signals
 - [x] `POST /api/proposals` with per-agent API keys (stored as hashes, revocable)
@@ -45,11 +45,14 @@ This is step 1 of 5 from [SPEC.md](SPEC.md). What works today:
 - [x] CLI to create, rotate, revoke and list agents
 - [x] A curl script that sends a fake GooglyIQ proposal
 - [x] Render Blueprint (`render.yaml`) for free-tier hosting, with Neon for Postgres
-- [ ] Inbox with approve, edit and reject (step 2)
+- [x] GitHub sign-in for one allowed account
+- [x] Inbox: pending proposals, newest first, grouped by agent, built for a phone
+- [x] Detail view with preview, why now, evidence, prediction
+- [x] Approve, edit then approve, reject with a note; select several and approve them as written
 - [ ] Webhook delivery, outcome and metrics endpoints (step 3)
 - [ ] History, learnings view, signals panel, expiry, email nudge (step 4)
 
-There's no human login yet, and nothing in the UI yet. The home page is a placeholder.
+Decisions are recorded with who, when, the note, and the edited body. Agents get them by polling `GET /api/proposals/:id` until webhooks land in step 3. Proposals past `expires_at` can't be approved, but their status only flips to `expired` when someone tries; a proper expiry job comes in step 4.
 
 ## Run it locally
 
@@ -67,9 +70,12 @@ The last command prints an API key once. Only its SHA-256 hash is stored. Put th
 ```bash
 npm run dev
 ./scripts/seed-googlyiq.sh
+./scripts/seed-googlyiq-replies.sh
 ```
 
-You should get back a `201` with the proposal and `"status": "pending"`. The seed content is sample data, not a real post.
+You should get `201`s back. The seed content is sample data, not real posts.
+
+To see the inbox locally, set `ALLOWED_GITHUB_LOGIN` in `.env` to your GitHub username, open http://localhost:3000, and use **Dev sign-in**. That button and its route only exist under `npm run dev`; a production build returns 404 for them.
 
 ## Agent API
 
@@ -133,16 +139,17 @@ When you change `src/db/schema.ts`, run `npm run db:generate` to write a new mig
 
 ## Deploy (Render + Neon, free tiers)
 
-1. **Neon**: create a project in AWS US West 2 (Oregon), next to Render's Oregon region. Copy the connection string. The driver strips Neon's `channel_binding` parameter, so the string works as copied.
-2. **Render**: New, then Blueprint, then pick this repo. Render reads `render.yaml`, creates one free web service, and asks for `DATABASE_URL`. Paste the Neon string there, in the dashboard only.
-3. **First agent key**: Render's free plan has no shell, so run this from your own machine with the Neon string in your local `.env`:
+1. **GitHub OAuth App** (free): GitHub, Settings, Developer settings, OAuth Apps, New OAuth App. Homepage URL is your Render URL. Authorization callback URL is `https://<your-service>.onrender.com/api/auth/callback`. Generate a client secret. Render names the service `signoff`, so the URL is usually `https://signoff.onrender.com`; if Render assigns a different one, update both URLs in the OAuth App.
+2. **Neon**: create a project in AWS US West 2 (Oregon), next to Render's Oregon region. Copy the connection string. The driver strips Neon's `channel_binding` parameter, so the string works as copied.
+3. **Render**: New, then Blueprint, then pick this repo. Render reads `render.yaml`, creates one free web service, and asks for `DATABASE_URL`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and `ALLOWED_GITHUB_LOGIN`. Enter them in the dashboard only. `SESSION_SECRET` is generated for you.
+4. **First agent key**: Render's free plan has no shell, so run this from your own machine with the Neon string in your local `.env`:
 
    ```bash
    npm run db:migrate
    npm run agent:create -- --name googlyiq
    ```
 
-4. **Smoke test**: `SIGNOFF_URL=https://<your-service>.onrender.com ./scripts/seed-googlyiq.sh`
+5. **Smoke test**: `SIGNOFF_URL=https://<your-service>.onrender.com ./scripts/seed-googlyiq.sh`
 
 Things to know about the free tiers:
 

@@ -18,3 +18,14 @@ services:
         value: "22"
       - key: DATABASE_URL
         sync: false
+      # GitHub OAuth App credentials, entered in the dashboard.
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      # The one GitHub login allowed to sign in, e.g. your username.
+      - key: ALLOWED_GITHUB_LOGIN
+        sync: false
+      # Signs the session cookie. Render generates a random value.
+      - key: SESSION_SECRET
+        generateValue: true
