@@ -1,0 +1,38 @@
+{
+  "name": "signoff",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The decision loop for AI agents: listen, decide, approve, post, measure, learn.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "agent:create": "tsx scripts/agent-create.ts",
+    "agent:revoke": "tsx scripts/agent-revoke.ts",
+    "agent:list": "tsx scripts/agent-list.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.5.1",
+    "postgres": "^3.4.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
