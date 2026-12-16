@@ -35,15 +35,14 @@ When the results come in, Signoff compares them with the prediction. Over time t
 
 Signoff never posts anything itself, and it doesn't call an LLM. It routes decisions and keeps the record. Agents do the work.
 
+<img src="docs/screenshots/desktop-inbox.png" alt="Inbox on desktop: decisions on the left, followers and today's pulse on the right" width="100%">
+
+<img src="docs/screenshots/desktop-stats.png" alt="Stats on desktop: followers chart, performance tiles, what's working by format and signal" width="100%">
+
 <p>
-  <img src="docs/screenshots/inbox.png" alt="Inbox on a phone" width="280">
-  <img src="docs/screenshots/detail.png" alt="Proposal detail with approve, edit and reject" width="280">
-  <img src="docs/screenshots/result.png" alt="Approved proposal with outcome and actual vs predicted views" width="280">
-</p>
-<p>
-  <img src="docs/screenshots/stats.png" alt="Stats: followers, goal and a 30-day chart" width="280">
-  <img src="docs/screenshots/pulse.png" alt="Pulse: the agent's daily pulse and weekly readout" width="280">
-  <img src="docs/screenshots/history.png" alt="History: every decision with its result" width="280">
+  <img src="docs/screenshots/inbox.png" alt="Inbox on a phone" width="240">
+  <img src="docs/screenshots/detail.png" alt="Proposal detail with approve, edit and reject" width="240">
+  <img src="docs/screenshots/stats.png" alt="Stats on a phone" width="240">
 </p>
 
 <sub>Sample data.</sub>
@@ -69,11 +68,13 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] Stats: follower count and goal, a 30-day chart, posting rate, follows per 1K views, share and save rate, prediction hit rate, time to decide, and what's working by format and by signal tag
 - [x] Pulse: the agent's daily pulse (what's happening) and weekly readout (what it learned), with today's pulse on top of the inbox
 - [x] Expiry: pending proposals past `expires_at` flip to `expired` whenever the inbox or history loads
+- [x] Backfill: `POST /api/import` brings in posts from before Signoff so Stats covers the whole history
+- [x] Works on desktop (side menu, two-column dashboard) and phone (bottom bar), light and dark
 - [ ] Email nudge (needs an email service; left out until there's a free one we're happy with)
 
 Decisions are recorded with who, when, the note, and the edited body.
 
-Stats only score a prediction once its latest metrics are at least 72 hours after posting, so a post isn't called a miss while it's still growing. "What's working" groups by `payload.format` when the agent sends one, otherwise by action type.
+Stats has a date range (7, 30, 90 days, all time). It only scores a prediction once its latest metrics are at least 72 hours after posting, so a post isn't called a miss while it's still growing. "What's working" groups by `payload.format` when the agent sends one, otherwise by action type.
 
 ## Run it locally
 
@@ -171,9 +172,23 @@ What the agent is seeing. `kind` is `pulse` (daily: what's happening and why it 
 { "kind": "pulse", "title": "Auction day tomorrow", "body": "- Search for player names is spiking\n- Plan: one auction quiz today" }
 ```
 
+### `POST /api/import`
+
+Backfill posts made before the agent used Signoff, so History and Stats cover them. Up to 200 per call. Each is recorded as approved by `import`, posted, with its metrics. Resending is safe: a post whose `result_url` is already on file is skipped.
+
+```json
+{ "posts": [
+  { "title": "Guess the Player: MI legends", "posted_at": "2026-10-02T18:00:00Z",
+    "result_url": "https://www.instagram.com/reel/...", "format": "guess_the_player",
+    "signal_tags": ["ipl_auction"], "metrics": { "views": 1840, "follows": 14, "saves": 40 } }
+] }
+```
+
+Returns `{ "imported": 1, "skipped": 0, "ids": [...] }`. Only `title` and `posted_at` are required.
+
 ### `POST /api/account-stats`
 
-The account's follower count, once a day. Drives the follower chart and goal on the Stats page. `recorded_at` defaults to now.
+The account's follower count, once a day. Drives the follower chart and goal on the Stats page. `recorded_at` defaults to now; send past dates to backfill the chart.
 
 ```json
 { "followers": 612 }

@@ -174,3 +174,29 @@ export const accountStatsSchema = z
       }),
   })
   .strict();
+
+// POST /api/import: posts that went out before the agent used Signoff.
+const pastDate = z.iso.datetime({ offset: true }).refine((v) => new Date(v).getTime() <= Date.now() + 5 * 60_000, {
+  message: "Can't be in the future.",
+});
+
+export const importPostSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    posted_at: pastDate,
+    result_url: httpUrl.optional(),
+    action_type: z.string().regex(slug).max(64).default("instagram_reel"),
+    body: z.string().max(20_000).optional(),
+    format: z.string().regex(slug).max(64).optional(),
+    signal_tags: z.array(z.string().regex(slug).max(64)).max(20).default([]),
+    prediction_metric: z.enum(METRIC_NAMES).optional(),
+    prediction_value: z.number().finite().nonnegative().optional(),
+    metrics: metricsSchema.optional(),
+  })
+  .strict();
+
+export const importSchema = z
+  .object({ posts: z.array(importPostSchema).min(1).max(200) })
+  .strict();
+
+export const IMPORTED_BY = "import";

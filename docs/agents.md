@@ -121,7 +121,21 @@ curl -X POST "$SIGNOFF_URL/api/account-stats" \
   -d '{ "followers": 612 }'
 ```
 
-This drives the follower chart and the goal on the Stats page.
+This drives the follower chart and the goal on the Stats page. To fill in the chart's past, send older counts with `recorded_at`.
+
+## 8. Backfill what you posted before Signoff (once)
+
+So Stats covers everything, send past posts in batches of up to 200:
+
+```bash
+curl -X POST "$SIGNOFF_URL/api/import" \
+  -H "Authorization: Bearer $SIGNOFF_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "posts": [ { "title": "Guess the Player: MI legends", "posted_at": "2026-10-02T18:00:00Z",
+        "result_url": "https://www.instagram.com/reel/...", "format": "guess_the_player",
+        "signal_tags": ["ipl_auction"], "metrics": { "views": 1840, "follows": 14, "saves": 40 } } ] }'
+```
+
+Only `title` and `posted_at` are required, but send `result_url` (it's how repeats get skipped), `format`, and whatever metrics you have. They show in History as "Imported" and count in Stats; set the range to "All time" to see them.
 
 ## Errors
 

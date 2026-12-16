@@ -1,11 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Point = { t: number; v: number };
 
-const W = 360;
-const H = 170;
 const PAD = { top: 12, right: 40, bottom: 22, left: 4 };
 
 function niceStep(range: number): number {
@@ -19,7 +17,18 @@ const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
 
 export function FollowerChart({ points }: { points: Point[] }) {
   const ref = useRef<SVGSVGElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
+  // Draw in real pixels so text and lines keep their size on any screen.
+  const [W, setW] = useState(360);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = W < 600 ? 180 : 260;
   if (points.length === 0) return null;
 
   const t0 = points[0].t;
@@ -51,7 +60,7 @@ export function FollowerChart({ points }: { points: Point[] }) {
   const h = hover !== null ? points[hover] : null;
 
   return (
-    <div className="chart">
+    <div className="chart" ref={box}>
       {h && (
         <div className="chart-tip" style={{ left: `${(x(h.t) / W) * 100}%` }}>
           <b>{h.v.toLocaleString("en-US")}</b> followers · {day.format(new Date(h.t))}

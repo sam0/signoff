@@ -34,11 +34,16 @@ export function InboxList({ groups }: { groups: InboxGroup[] }) {
     <form action={approveSelectedAction}>
       {groups.map((g) => (
         <section key={g.agent} className="group">
-          <h2 className="group-title">
-            <span className="agent-dot" aria-hidden>
-              {g.agent.slice(0, 1).toUpperCase()}
+          <h2 className="section-title">
+            <span>
+              Needs your OK <span className="count">{g.items.length}</span>
             </span>
-            {g.agent} <span style={{ color: "var(--faint)" }}>{g.items.length}</span>
+            <span className="agent-name">
+              <span className="agent-dot" aria-hidden>
+                {g.agent.slice(0, 1).toUpperCase()}
+              </span>
+              {g.agent}
+            </span>
           </h2>
           <ul className="cards">
             {g.items.map((item) => (
@@ -62,16 +67,12 @@ export function InboxList({ groups }: { groups: InboxGroup[] }) {
                   <div className="card-title">{item.title}</div>
                   <div className="card-excerpt">{item.excerpt}</div>
                   <div className="card-why">
-                    <span aria-hidden>💡</span>
-                    <span>
-                      <b>Why now</b> {item.whyNow}
-                    </span>
+                    <b>Why now</b> {item.whyNow}
                   </div>
-                  {item.target && (
-                    <div className="card-foot">
-                      <span className="chip chip-target">🎯 {item.target}</span>
-                    </div>
-                  )}
+                  <div className="card-foot">
+                    {item.target ? <span className="chip chip-target">Goal: {item.target}</span> : <span />}
+                    <span className="open-link">Review</span>
+                  </div>
                 </Link>
               </li>
             ))}
@@ -84,7 +85,7 @@ export function InboxList({ groups }: { groups: InboxGroup[] }) {
           <button type="button" className="btn btn-secondary" onClick={() => setSelected(new Set())}>
             Clear
           </button>
-          <SubmitButton className="btn btn-approve" pendingText="Approving…">
+          <SubmitButton className="btn btn-primary" pendingText="Approving…">
             Approve {selected.size} as written
           </SubmitButton>
         </div>

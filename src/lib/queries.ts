@@ -78,6 +78,8 @@ export type HistoryRow = {
   status: string;
   created_at: string;
   decided_at: string | null;
+  decided_by: string | null;
+  views: number | null;
   edited: boolean | null;
   note: string | null;
   outcome: string | null;
@@ -93,7 +95,7 @@ export async function history(q: string, filter: HistoryFilter, limit = 100): Pr
   const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
   const rows = await getDb().execute(sql`
     WITH d AS (
-      SELECT DISTINCT ON (proposal_id) proposal_id, decided_at, edited_body IS NOT NULL AS edited, note
+      SELECT DISTINCT ON (proposal_id) proposal_id, decided_at, decided_by, edited_body IS NOT NULL AS edited, note
       FROM decisions ORDER BY proposal_id, decided_at DESC
     ),
     o AS (
@@ -104,7 +106,7 @@ export async function history(q: string, filter: HistoryFilter, limit = 100): Pr
       SELECT DISTINCT ON (proposal_id) * FROM metrics ORDER BY proposal_id, recorded_at DESC
     )
     SELECT p.id, p.title, a.name AS agent, p.action_type, p.status, p.created_at,
-           d.decided_at, d.edited, d.note, o.status AS outcome, o.result_url,
+           d.decided_at, d.decided_by, d.edited, d.note, m.views, o.status AS outcome, o.result_url,
            p.prediction_metric, p.prediction_value,
            CASE p.prediction_metric
              WHEN 'views' THEN m.views WHEN 'reach' THEN m.reach WHEN 'likes' THEN m.likes
