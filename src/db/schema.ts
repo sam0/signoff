@@ -25,6 +25,7 @@ export const outcomeStatus = pgEnum("outcome_status", ["done", "failed"]);
 // The metrics an agent can report, and so the metrics a prediction can target.
 export const METRIC_NAMES = [
   "views",
+  "reach",
   "likes",
   "comments",
   "shares",
@@ -130,17 +131,24 @@ export const metrics = pgTable(
       .notNull()
       .references(() => proposals.id),
     views: integer("views"),
+    reach: integer("reach"),
     likes: integer("likes"),
     comments: integer("comments"),
     shares: integer("shares"),
     saves: integer("saves"),
     follows: integer("follows"),
+    // Average seconds watched per view (reels). Not a prediction target.
+    avgWatchSeconds: real("avg_watch_seconds"),
     recordedAt: timestamp("recorded_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (t) => [index("metrics_proposal_idx").on(t.proposalId, t.recordedAt)],
 );
+
+// A pulse is the agent's daily "what's happening and why it matters" note.
+// A readout is its weekly "what worked, what didn't, what we try next".
+export const signalKind = pgEnum("signal_kind", ["pulse", "readout"]);
 
 export const signals = pgTable(
   "signals",
@@ -149,13 +157,30 @@ export const signals = pgTable(
     agentId: uuid("agent_id")
       .notNull()
       .references(() => agents.id),
+    kind: signalKind("kind").notNull().default("pulse"),
+    title: text("title"),
     body: text("body").notNull(),
     createdAt: createdAt(),
   },
   (t) => [index("signals_agent_created_idx").on(t.agentId, t.createdAt)],
 );
 
+// Account-level numbers the agent reports, e.g. follower count once a day.
+export const accountStats = pgTable(
+  "account_stats",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    agentId: uuid("agent_id")
+      .notNull()
+      .references(() => agents.id),
+    followers: integer("followers").notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("account_stats_agent_recorded_idx").on(t.agentId, t.recordedAt)],
+);
+
 export type Agent = typeof agents.$inferSelect;
+export type Signal = typeof signals.$inferSelect;
 export type Proposal = typeof proposals.$inferSelect;
 export type Decision = typeof decisions.$inferSelect;
 export type Outcome = typeof outcomes.$inferSelect;

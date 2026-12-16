@@ -68,11 +68,13 @@ const count = z.number().int().nonnegative().max(2_000_000_000);
 export const metricsSchema = z
   .object({
     views: count.optional(),
+    reach: count.optional(),
     likes: count.optional(),
     comments: count.optional(),
     shares: count.optional(),
     saves: count.optional(),
     follows: count.optional(),
+    avg_watch_seconds: z.number().finite().nonnegative().max(36_000).optional(),
     recorded_at: z.iso
       .datetime({ offset: true })
       .optional()
@@ -97,11 +99,13 @@ export type FullProposal = {
 function metricsToApi(m: MetricSnapshot) {
   return {
     views: m.views,
+    reach: m.reach,
     likes: m.likes,
     comments: m.comments,
     shares: m.shares,
     saves: m.saves,
     follows: m.follows,
+    avg_watch_seconds: m.avgWatchSeconds,
     recorded_at: m.recordedAt.toISOString(),
   };
 }
@@ -150,3 +154,23 @@ export function proposalToApi({ proposal: p, agentName, decision, outcome, lates
     latest_metrics: latestMetrics ? metricsToApi(latestMetrics) : null,
   };
 }
+
+export const signalSchema = z
+  .object({
+    kind: z.enum(["pulse", "readout"]).optional().default("pulse"),
+    title: z.string().trim().min(1).max(200).optional(),
+    body: z.string().trim().min(1).max(20_000),
+  })
+  .strict();
+
+export const accountStatsSchema = z
+  .object({
+    followers: count,
+    recorded_at: z.iso
+      .datetime({ offset: true })
+      .optional()
+      .refine((v) => v === undefined || new Date(v).getTime() <= Date.now() + 5 * 60_000, {
+        message: "recorded_at can't be in the future.",
+      }),
+  })
+  .strict();

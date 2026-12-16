@@ -15,6 +15,13 @@
       "when": 1797071069181,
       "tag": "0001_delivery_outcomes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797426338854,
+      "tag": "0002_pulse_stats",
+      "breakpoints": true
     }
   ]
 }

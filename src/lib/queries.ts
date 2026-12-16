@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { FullProposal } from "./proposals";
 
@@ -51,4 +51,97 @@ export async function proposalDetail(id: string, agentId?: string): Promise<Full
     outcome: outcome ?? null,
     latestMetrics: latestMetrics ?? null,
   };
+}
+
+// Pending proposals past expires_at become expired. Cheap enough to run on
+// every page load; there's no cron on Render's free plan.
+export async function expireStale() {
+  await getDb().execute(sql`
+    UPDATE proposals SET status = 'expired'
+    WHERE status = 'pending' AND expires_at IS NOT NULL AND expires_at <= now()`);
+}
+
+export async function pendingCount(): Promise<number> {
+  const [row] = (await getDb().execute(
+    sql`SELECT count(*)::int AS c FROM proposals WHERE status = 'pending'`,
+  )) as unknown as { c: number }[];
+  return row?.c ?? 0;
+}
+
+export type HistoryFilter = "all" | "approved" | "rejected" | "expired";
+
+export type HistoryRow = {
+  id: string;
+  title: string;
+  agent: string;
+  action_type: string;
+  status: string;
+  created_at: string;
+  decided_at: string | null;
+  edited: boolean | null;
+  note: string | null;
+  outcome: string | null;
+  result_url: string | null;
+  prediction_metric: string | null;
+  prediction_value: number | null;
+  actual: number | null;
+};
+
+// Everything that isn't pending, newest first. `q` searches title, body,
+// why now and the decision note.
+export async function history(q: string, filter: HistoryFilter, limit = 100): Promise<HistoryRow[]> {
+  const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await getDb().execute(sql`
+    WITH d AS (
+      SELECT DISTINCT ON (proposal_id) proposal_id, decided_at, edited_body IS NOT NULL AS edited, note
+      FROM decisions ORDER BY proposal_id, decided_at DESC
+    ),
+    o AS (
+      SELECT DISTINCT ON (proposal_id) proposal_id, status, result_url
+      FROM outcomes ORDER BY proposal_id, reported_at DESC
+    ),
+    m AS (
+      SELECT DISTINCT ON (proposal_id) * FROM metrics ORDER BY proposal_id, recorded_at DESC
+    )
+    SELECT p.id, p.title, a.name AS agent, p.action_type, p.status, p.created_at,
+           d.decided_at, d.edited, d.note, o.status AS outcome, o.result_url,
+           p.prediction_metric, p.prediction_value,
+           CASE p.prediction_metric
+             WHEN 'views' THEN m.views WHEN 'reach' THEN m.reach WHEN 'likes' THEN m.likes
+             WHEN 'comments' THEN m.comments WHEN 'shares' THEN m.shares
+             WHEN 'saves' THEN m.saves WHEN 'follows' THEN m.follows
+           END AS actual
+    FROM proposals p
+    JOIN agents a ON a.id = p.agent_id
+    LEFT JOIN d ON d.proposal_id = p.id
+    LEFT JOIN o ON o.proposal_id = p.id
+    LEFT JOIN m ON m.proposal_id = p.id
+    WHERE p.status <> 'pending'
+      ${filter === "all" ? sql`` : sql`AND p.status = ${filter}`}
+      ${q ? sql`AND (p.title ILIKE ${like} OR p.body ILIKE ${like} OR p.why_now ILIKE ${like} OR d.note ILIKE ${like})` : sql``}
+    ORDER BY coalesce(d.decided_at, p.expires_at, p.created_at) DESC
+    LIMIT ${limit}
+  `);
+  return rows as unknown as HistoryRow[];
+}
+
+export async function signalsFeed(limit = 30) {
+  return getDb()
+    .select({ signal: schema.signals, agentName: agents.name })
+    .from(schema.signals)
+    .innerJoin(agents, eq(agents.id, schema.signals.agentId))
+    .orderBy(desc(schema.signals.createdAt))
+    .limit(limit);
+}
+
+// The latest pulse, if it's from the last 36 hours.
+export async function latestPulse() {
+  const [row] = await getDb()
+    .select({ signal: schema.signals, agentName: agents.name })
+    .from(schema.signals)
+    .innerJoin(agents, eq(agents.id, schema.signals.agentId))
+    .where(and(eq(schema.signals.kind, "pulse"), gt(schema.signals.createdAt, sql`now() - interval '36 hours'`)))
+    .orderBy(desc(schema.signals.createdAt))
+    .limit(1);
+  return row ?? null;
 }

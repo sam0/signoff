@@ -8,12 +8,13 @@ import { SubmitButton } from "@/components/SubmitButton";
 export type InboxItem = {
   id: string;
   title: string;
-  actionType: string;
+  type: string;
   excerpt: string;
   whyNow: string;
   age: string;
   expiry: string | null;
   expired: boolean;
+  target: string | null;
 };
 
 export type InboxGroup = { agent: string; items: InboxItem[] };
@@ -34,12 +35,15 @@ export function InboxList({ groups }: { groups: InboxGroup[] }) {
       {groups.map((g) => (
         <section key={g.agent} className="group">
           <h2 className="group-title">
-            {g.agent} <span className="muted">{g.items.length}</span>
+            <span className="agent-dot" aria-hidden>
+              {g.agent.slice(0, 1).toUpperCase()}
+            </span>
+            {g.agent} <span style={{ color: "var(--faint)" }}>{g.items.length}</span>
           </h2>
           <ul className="cards">
             {g.items.map((item) => (
               <li key={item.id} className={`card${selected.has(item.id) ? " card-selected" : ""}`}>
-                <label className="select" aria-label={`Select "${item.title}" for batch approve`}>
+                <label className="select" aria-label={`Select "${item.title}" to approve as written`}>
                   <input
                     type="checkbox"
                     name="ids"
@@ -51,17 +55,23 @@ export function InboxList({ groups }: { groups: InboxGroup[] }) {
                 </label>
                 <Link href={`/proposals/${item.id}`} className="card-body">
                   <div className="card-meta">
-                    <span className="tag">{item.actionType}</span>
+                    <span className="chip chip-type">{item.type}</span>
                     <span className="muted">{item.age}</span>
-                    {item.expiry && (
-                      <span className={item.expired ? "warn" : "muted"}>{item.expiry}</span>
-                    )}
+                    {item.expiry && <span className={item.expired ? "warn" : "muted"}>· {item.expiry}</span>}
                   </div>
                   <div className="card-title">{item.title}</div>
                   <div className="card-excerpt">{item.excerpt}</div>
                   <div className="card-why">
-                    <strong>Why now:</strong> {item.whyNow}
+                    <span aria-hidden>💡</span>
+                    <span>
+                      <b>Why now</b> {item.whyNow}
+                    </span>
                   </div>
+                  {item.target && (
+                    <div className="card-foot">
+                      <span className="chip chip-target">🎯 {item.target}</span>
+                    </div>
+                  )}
                 </Link>
               </li>
             ))}
@@ -70,7 +80,7 @@ export function InboxList({ groups }: { groups: InboxGroup[] }) {
       ))}
 
       {selected.size > 0 && (
-        <div className="actionbar">
+        <div className="actionbar inbox-actionbar">
           <button type="button" className="btn btn-secondary" onClick={() => setSelected(new Set())}>
             Clear
           </button>

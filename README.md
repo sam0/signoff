@@ -40,12 +40,17 @@ Signoff never posts anything itself, and it doesn't call an LLM. It routes decis
   <img src="docs/screenshots/detail.png" alt="Proposal detail with approve, edit and reject" width="280">
   <img src="docs/screenshots/result.png" alt="Approved proposal with outcome and actual vs predicted views" width="280">
 </p>
+<p>
+  <img src="docs/screenshots/stats.png" alt="Stats: followers, goal and a 30-day chart" width="280">
+  <img src="docs/screenshots/pulse.png" alt="Pulse: the agent's daily pulse and weekly readout" width="280">
+  <img src="docs/screenshots/history.png" alt="History: every decision with its result" width="280">
+</p>
 
 <sub>Sample data.</sub>
 
 ## Status
 
-Steps 1 to 3 of 5 from [SPEC.md](SPEC.md) are done. What works today:
+Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 
 - [x] Postgres schema for agents, proposals, decisions, outcomes, metrics, signals
 - [x] `POST /api/proposals` with per-agent API keys (stored as hashes, revocable)
@@ -59,10 +64,16 @@ Steps 1 to 3 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] Approve, edit then approve, reject with a note; select several and approve them as written
 - [x] Signed webhook to the agent when a proposal is decided, with retries; polling as the fallback
 - [x] Outcome and metrics endpoints, and actual vs predicted on the proposal page
-- [ ] GooglyIQ agent wired end to end (lives in the GooglyIQ repo; guide in [docs/agents.md](docs/agents.md))
-- [ ] History, learnings view, signals panel, expiry, email nudge (step 4)
+- [x] GooglyIQ agent wired end to end (lives in the GooglyIQ repo; guide in [docs/agents.md](docs/agents.md))
+- [x] History: every decision with its result, searchable, filter by approved, rejected, expired
+- [x] Stats: follower count and goal, a 30-day chart, posting rate, follows per 1K views, share and save rate, prediction hit rate, time to decide, and what's working by format and by signal tag
+- [x] Pulse: the agent's daily pulse (what's happening) and weekly readout (what it learned), with today's pulse on top of the inbox
+- [x] Expiry: pending proposals past `expires_at` flip to `expired` whenever the inbox or history loads
+- [ ] Email nudge (needs an email service; left out until there's a free one we're happy with)
 
-Decisions are recorded with who, when, the note, and the edited body. Proposals past `expires_at` can't be approved, but their status only flips to `expired` when someone tries; a proper expiry job comes in step 4.
+Decisions are recorded with who, when, the note, and the edited body.
+
+Stats only score a prediction once its latest metrics are at least 72 hours after posting, so a post isn't called a miss while it's still growing. "What's working" groups by `payload.format` when the agent sends one, otherwise by action type.
 
 ## Run it locally
 
@@ -147,10 +158,26 @@ What happened after the agent acted. Only for approved proposals (`409` otherwis
 A snapshot of running totals, not deltas. Send one each time you check (for example at 1 hour, 24 hours, 72 hours and 7 days). Needs a `done` outcome first (`409` otherwise).
 
 ```json
-{ "views": 1820, "likes": 97, "comments": 12, "shares": 31, "saves": 18, "follows": 6 }
+{ "views": 1820, "reach": 1490, "likes": 97, "comments": 12, "shares": 31, "saves": 18, "follows": 6, "avg_watch_seconds": 11.4 }
 ```
 
 Every field is optional, but send at least one. `recorded_at` defaults to now.
+
+### `POST /api/signals`
+
+What the agent is seeing. `kind` is `pulse` (daily: what's happening and why it matters) or `readout` (weekly: what worked, what didn't, what's next). Defaults to `pulse`. `body` is markdown.
+
+```json
+{ "kind": "pulse", "title": "Auction day tomorrow", "body": "- Search for player names is spiking\n- Plan: one auction quiz today" }
+```
+
+### `POST /api/account-stats`
+
+The account's follower count, once a day. Drives the follower chart and goal on the Stats page. `recorded_at` defaults to now.
+
+```json
+{ "followers": 612 }
+```
 
 ### Webhook
 
