@@ -4,11 +4,13 @@ import { requireSession } from "@/lib/session";
 import { proposalDetail } from "@/lib/queries";
 import { decideErrorMessages } from "@/lib/decide";
 import { expiryLabel, formatNumber, isExpired, timeAgo } from "@/lib/format";
-import { Markdown } from "@/components/Markdown";
-import { Preview } from "@/components/Preview";
-import { DecisionPanel } from "./DecisionPanel";
+import { typeLabel } from "@/lib/labels";
 import { deliveryStatus } from "@/lib/webhooks";
 import { METRIC_NAMES } from "@/db/schema";
+import { Markdown } from "@/components/Markdown";
+import { Preview } from "@/components/Preview";
+import { ArrowLeft } from "@/components/Icons";
+import { DecisionPanel } from "./DecisionPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -32,67 +34,59 @@ export default async function ProposalPage({
   const expired = p.status === "expired" || (p.status === "pending" && isExpired(p.expiresAt, now));
   const canDecide = p.status === "pending" && !expired;
   const expiry = p.status === "pending" ? expiryLabel(p.expiresAt, now) : null;
+  const target = p.predictionMetric && p.predictionValue !== null ? { metric: p.predictionMetric, value: p.predictionValue } : null;
+  const actual = target && latestMetrics ? (latestMetrics[target.metric] as number | null) : null;
 
   return (
     <article className="detail">
       <Link href="/inbox" className="back">
-        ← Inbox
+        <ArrowLeft /> Inbox
       </Link>
 
-      {error && decideErrorMessages[error] && (
-        <p className="notice notice-error">{decideErrorMessages[error]}</p>
-      )}
+      {error && decideErrorMessages[error] && <p className="notice notice-error">{decideErrorMessages[error]}</p>}
 
-      <div className="card-meta">
-        <span className="tag">{agentName}</span>
-        <span className="tag">{p.actionType}</span>
+      <div className="card-meta" style={{ marginTop: 6 }}>
+        <span className="chip chip-type">{typeLabel(p.actionType)}</span>
+        <span className="chip">{agentName}</span>
         <span className="muted">{timeAgo(p.createdAt, now)}</span>
-        {expiry && <span className={expired ? "warn" : "muted"}>{expiry}</span>}
+        {expiry && <span className={expired ? "warn" : "muted"}>· {expiry}</span>}
       </div>
       <h1 className="detail-title">{p.title}</h1>
 
       {decision && (
         <section className={`decided decided-${decision.decision}`}>
           <strong>
-            {decision.decision === "approved"
-              ? decision.editedBody
-                ? "Edited and approved"
-                : "Approved"
-              : "Rejected"}
+            {decision.decision === "approved" ? (decision.editedBody ? "✓ Edited and approved" : "✓ Approved") : "✕ Rejected"}
           </strong>{" "}
           by {decision.decidedBy}, {timeAgo(decision.decidedAt, now)}
-          {decision.note && <p className="decided-note">{decision.note}</p>}
+          {decision.note && <p className="decided-note">“{decision.note}”</p>}
           <p className="delivery">{deliveryLine(decision, agentCallbackUrl ?? null, now)}</p>
+        </section>
+      )}
+      {!decision && expired && (
+        <section className="decided decided-expired">
+          <strong>Expired</strong> before a decision. Nothing was approved.
         </section>
       )}
 
       {(outcome || latestMetrics) && (
-        <section className="block result">
-          <h2>Result</h2>
+        <section className="block">
+          <h2>📈 Result</h2>
           {outcome && (
-            <p>
-              <span className={`tag tag-${outcome.status === "done" ? "approved" : "rejected"}`}>
-                {outcome.status === "done" ? "posted" : "failed"}
-              </span>{" "}
-              {timeAgo(outcome.reportedAt, now)}
+            <p style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <span className={`chip ${outcome.status === "done" ? "chip-approved" : "chip-rejected"}`}>
+                {outcome.status === "done" ? "Posted" : "Failed"}
+              </span>
+              <span className="muted">{timeAgo(outcome.reportedAt, now)}</span>
               {outcome.resultUrl && (
-                <>
-                  {" · "}
-                  <a href={outcome.resultUrl} target="_blank" rel="noopener noreferrer">
-                    View it
-                  </a>
-                </>
+                <a href={outcome.resultUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)", fontWeight: 650 }}>
+                  View it ↗
+                </a>
               )}
-              {outcome.note && <span className="muted"> · {outcome.note}</span>}
+              {outcome.note && <span className="muted">· {outcome.note}</span>}
             </p>
           )}
-          {p.predictionMetric && p.predictionValue !== null && latestMetrics?.[p.predictionMetric] != null && (
-            <PredictionVsActual
-              metric={p.predictionMetric}
-              target={p.predictionValue}
-              actual={latestMetrics[p.predictionMetric] as number}
-            />
-          )}
+          {target && actual !== null && <PredictionVsActual metric={target.metric} target={target.value} actual={actual} />}
           {latestMetrics && (
             <>
               <dl className="metrics">
@@ -102,22 +96,23 @@ export default async function ProposalPage({
                     <dd>{formatNumber(latestMetrics[k] as number)}</dd>
                   </div>
                 ))}
+                {latestMetrics.avgWatchSeconds !== null && (
+                  <div>
+                    <dt>avg watch</dt>
+                    <dd>{latestMetrics.avgWatchSeconds.toFixed(1)}s</dd>
+                  </div>
+                )}
               </dl>
               <p className="muted small">As of {timeAgo(latestMetrics.recordedAt, now)}</p>
             </>
           )}
         </section>
       )}
-      {!decision && expired && (
-        <section className="decided decided-expired">
-          <strong>Expired</strong> before a decision. Nothing was approved.
-        </section>
-      )}
 
       {p.previewUrl && <Preview url={p.previewUrl} />}
 
       <section className="block">
-        <h2>{decision?.editedBody ? "What (as approved)" : "What"}</h2>
+        <h2>{decision?.editedBody ? "✍️ What (as approved)" : "✍️ What"}</h2>
         <Markdown>{decision?.editedBody ?? p.body}</Markdown>
         {decision?.editedBody && (
           <details className="original">
@@ -127,38 +122,39 @@ export default async function ProposalPage({
         )}
       </section>
 
-      <section className="block">
-        <h2>Why now</h2>
+      <section className="block block-why">
+        <h2>💡 Why now</h2>
         <Markdown>{p.whyNow}</Markdown>
       </section>
 
       <section className="block">
-        <h2>Evidence</h2>
+        <h2>📊 Evidence</h2>
         <Markdown>{p.evidence}</Markdown>
       </section>
 
       <section className="block">
-        <h2>Prediction</h2>
-        <p>{p.predictionText}</p>
-        {p.predictionMetric && p.predictionValue !== null && (
-          <p className="target">
-            Target: <strong>{formatNumber(p.predictionValue)}</strong> {p.predictionMetric}
-          </p>
+        <h2>🎯 Prediction</h2>
+        {target && (
+          <div className="target-tile">
+            <span className="num">{formatNumber(target.value)}</span>
+            <span className="muted">{target.metric}</span>
+          </div>
         )}
+        <p style={{ marginTop: target ? 0 : 8 }}>{p.predictionText}</p>
       </section>
 
       {p.signalTags.length > 0 && (
         <div className="tags">
           {p.signalTags.map((t) => (
-            <span key={t} className="tag tag-signal">
-              {t}
+            <span key={t} className="chip chip-tag">
+              #{t}
             </span>
           ))}
         </div>
       )}
 
       <details className="payload">
-        <summary>Payload</summary>
+        <summary>Technical details (payload)</summary>
         <pre>{JSON.stringify(p.payloadJson, null, 2)}</pre>
       </details>
 
@@ -174,20 +170,30 @@ function deliveryLine(
 ): string {
   const status = deliveryStatus(d);
   if (status === "delivered") return `Sent to the agent ${timeAgo(d.deliveredAt!, now)}.`;
-  if (!callbackUrl) return "No webhook set for this agent. It picks up decisions by polling.";
+  if (!callbackUrl) return "The agent picks this up on its next check (every 15 minutes or so).";
   if (status === "pending") return "Sending to the agent…";
-  if (status === "retrying")
-    return `Couldn't reach the agent (${d.lastDeliveryError}). Retrying; it can also poll.`;
-  return `Gave up sending to the agent (${d.lastDeliveryError}). It can still poll.`;
+  if (status === "retrying") return `Couldn't reach the agent (${d.lastDeliveryError}). Retrying; it also checks on its own.`;
+  return `Gave up sending to the agent (${d.lastDeliveryError}). It still checks on its own.`;
 }
 
 function PredictionVsActual({ metric, target, actual }: { metric: string; target: number; actual: number }) {
-  const pct = target > 0 ? Math.round((actual / target) * 100) : null;
   const hit = actual >= target;
+  const scale = Math.max(actual, target) * 1.1 || 1;
+  const pct = target > 0 ? Math.round((actual / target) * 100) : null;
   return (
-    <p className={`pva ${hit ? "pva-hit" : "pva-miss"}`}>
-      <strong>{formatNumber(actual)}</strong> {metric} vs <strong>{formatNumber(target)}</strong>{" "}
-      predicted{pct !== null && <> · {pct}%</>} · {hit ? "hit" : "below so far"}
-    </p>
+    <div className="pva" role="img" aria-label={`${formatNumber(actual)} ${metric} against a prediction of ${formatNumber(target)}`}>
+      <div className="pva-line">
+        <span className={`num ${hit ? "hit" : "miss"}`} style={{ fontSize: 22 }}>
+          {formatNumber(actual)}
+        </span>{" "}
+        {metric} vs <b>{formatNumber(target)}</b> predicted
+        {pct !== null && <span className="muted"> · {pct}%</span>}{" "}
+        <span className={`chip ${hit ? "chip-approved" : "chip-expired"}`}>{hit ? "Hit" : "Below so far"}</span>
+      </div>
+      <div className="pva-track">
+        <div className="pva-fill" style={{ width: `${(actual / scale) * 100}%` }} />
+        <div className="pva-target" style={{ left: `${(target / scale) * 100}%` }} title={`Prediction: ${formatNumber(target)}`} />
+      </div>
+    </div>
   );
 }

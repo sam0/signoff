@@ -94,10 +94,34 @@ Send running totals each time you check. Suggested: 1 hour, 24 hours, 72 hours, 
 ```bash
 curl -X POST "$SIGNOFF_URL/api/proposals/<id>/metrics" \
   -H "Authorization: Bearer $SIGNOFF_API_KEY" -H "Content-Type: application/json" \
-  -d '{ "views": 1820, "likes": 97, "comments": 12, "shares": 31, "saves": 18, "follows": 6 }'
+  -d '{ "views": 1820, "reach": 1490, "likes": 97, "comments": 12, "shares": 31, "saves": 18, "follows": 6, "avg_watch_seconds": 11.4 }'
 ```
 
 Send whatever you have; missing fields are fine. Always include `follows` if the platform gives it: it's the number that was missing for half the posts in the Dec 12 audit.
+
+Put the content format in the proposal's `payload.format` (for example `guess_the_player`) and the reason in `signal_tags`. The Stats page groups results by both, which is how you and the human learn what works.
+
+## 6. Share what you're seeing
+
+Once a day, a pulse: what's happening and why it matters. Once a week, a readout: what worked, what didn't, what you'll try next. Markdown is fine.
+
+```bash
+curl -X POST "$SIGNOFF_URL/api/signals" \
+  -H "Authorization: Bearer $SIGNOFF_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "kind": "pulse", "title": "Auction day tomorrow", "body": "- Search for player names is spiking" }'
+```
+
+`kind` is `pulse` or `readout` (default `pulse`). The newest pulse from the last 36 hours shows on top of the inbox.
+
+## 7. Report the follower count, daily
+
+```bash
+curl -X POST "$SIGNOFF_URL/api/account-stats" \
+  -H "Authorization: Bearer $SIGNOFF_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "followers": 612 }'
+```
+
+This drives the follower chart and the goal on the Stats page.
 
 ## Errors
 

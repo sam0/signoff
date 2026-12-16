@@ -11,7 +11,7 @@ export function Preview({ url }: { url: string }) {
         <img src={url} alt="Preview" />
       ) : null}
       <a href={url} target="_blank" rel="noopener noreferrer" className="preview-link">
-        Open preview
+        ▶ Watch preview
       </a>
     </div>
   );

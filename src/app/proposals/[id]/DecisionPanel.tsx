@@ -11,7 +11,7 @@ export function DecisionPanel({ id, body }: { id: string; body: string }) {
 
   if (mode === "edit") {
     return (
-      <form action={approveAction} className="panel">
+      <form action={approveAction} className="panel-form">
         <input type="hidden" name="id" value={id} />
         <label className="field">
           <span>Edit, then approve</span>
@@ -35,7 +35,7 @@ export function DecisionPanel({ id, body }: { id: string; body: string }) {
 
   if (mode === "reject") {
     return (
-      <form action={rejectAction} className="panel">
+      <form action={rejectAction} className="panel-form">
         <input type="hidden" name="id" value={id} />
         <label className="field">
           <span>Why not? The agent learns from this.</span>

@@ -43,11 +43,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     .values({
       proposalId: id,
       views: m.views ?? null,
+      reach: m.reach ?? null,
       likes: m.likes ?? null,
       comments: m.comments ?? null,
       shares: m.shares ?? null,
       saves: m.saves ?? null,
       follows: m.follows ?? null,
+      avgWatchSeconds: m.avg_watch_seconds ?? null,
       ...(m.recorded_at ? { recordedAt: new Date(m.recorded_at) } : {}),
     })
     .returning();
@@ -56,11 +58,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     {
       proposal_id: id,
       views: row.views,
+      reach: row.reach,
       likes: row.likes,
       comments: row.comments,
       shares: row.shares,
       saves: row.saves,
       follows: row.follows,
+      avg_watch_seconds: row.avgWatchSeconds,
       recorded_at: row.recordedAt.toISOString(),
     },
     { status: 201 },

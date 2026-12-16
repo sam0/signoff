@@ -8,22 +8,30 @@ const ERRORS: Record<string, string> = {
   not_configured: "GitHub sign-in isn't configured on this server yet.",
 };
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   if (await getSession()) redirect("/inbox");
   const { error } = await searchParams;
   const isDev = process.env.NODE_ENV === "development";
 
   return (
     <div className="landing">
-      <h1>The decision loop for AI agents.</h1>
+      <h1>
+        Your agent proposes.
+        <br />
+        <span className="gradient-text">You sign off.</span>
+      </h1>
       <p>
-        Agents propose. A human approves, edits, or rejects. The agent acts and reports back.
-        Signoff keeps score.
+        Every idea arrives with why now, the evidence, and a prediction. You approve, edit or reject. The agent acts,
+        reports back, and Signoff keeps score.
       </p>
+      <div className="loop" aria-label="The loop">
+        <span>Listen</span>
+        <span>Decide</span>
+        <span>Approve</span>
+        <span>Post</span>
+        <span>Measure</span>
+        <span>Learn</span>
+      </div>
       {error && ERRORS[error] && <p className="notice notice-error">{ERRORS[error]}</p>}
       <a href="/api/auth/github" className="btn btn-primary btn-block">
         Sign in with GitHub
