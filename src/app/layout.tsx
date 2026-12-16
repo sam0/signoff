@@ -19,10 +19,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#131314" },
-    { media: "(prefers-color-scheme: light)", color: "#f8fafd" },
-  ],
+  themeColor: "#f8fafd",
+  colorScheme: "light",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -41,6 +39,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <SearchIcon />
               <input type="search" name="q" placeholder="Search decisions" aria-label="Search decisions" />
             </form>
+          )}
+          {!session && (
+            <a href="/api/auth/github" className="btn btn-secondary account">
+              Sign in
+            </a>
           )}
           {session && (
             <div className="account">

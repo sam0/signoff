@@ -69,7 +69,7 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] Pulse: the agent's daily pulse (what's happening) and weekly readout (what it learned), with today's pulse on top of the inbox
 - [x] Expiry: pending proposals past `expires_at` flip to `expired` whenever the inbox or history loads
 - [x] Backfill: `POST /api/import` brings in posts from before Signoff so Stats covers the whole history
-- [x] Works on desktop (side menu, two-column dashboard) and phone (bottom bar), light and dark
+- [x] Works on desktop (side menu, two-column dashboard) and phone (bottom bar). Light mode only, on purpose
 - [ ] Email nudge (needs an email service; left out until there's a free one we're happy with)
 
 Decisions are recorded with who, when, the note, and the edited body.
@@ -240,3 +240,7 @@ Things to know about the free tiers:
 - Render's free service sleeps after 15 minutes with no traffic. The first request after that takes 30 to 60 seconds. Agents should use a generous timeout and retry.
 - Neon's free tier scales to zero when idle and has a monthly compute allowance. `/api/health` never touches the database, so Render's health checks don't keep Neon awake.
 - Migrations run on every start. Already-applied migrations are skipped.
+
+---
+
+Built by [Sameer Sitaram](https://sam0.github.io/).
