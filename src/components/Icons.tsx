@@ -16,6 +16,11 @@ export const InboxIcon = (p: P) => (
     <path d="M4 13.5h4.5l1.2 2h4.6l1.2-2H20" />
   </svg>
 );
+export const HomeIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8.5Z" />
+  </svg>
+);
 export const StatsIcon = (p: P) => (
   <svg {...base} {...p}>
     <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />

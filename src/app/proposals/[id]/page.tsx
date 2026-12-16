@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/session";
 import { proposalDetail } from "@/lib/queries";
@@ -9,7 +8,9 @@ import { deliveryStatus } from "@/lib/webhooks";
 import { METRIC_NAMES } from "@/db/schema";
 import { Markdown } from "@/components/Markdown";
 import { Preview } from "@/components/Preview";
-import { ArrowLeft } from "@/components/Icons";
+import { BackLink } from "@/components/BackLink";
+import { getStats } from "@/lib/stats";
+import { expectedFollows } from "@/lib/advice";
 import { DecisionPanel } from "./DecisionPanel";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function ProposalPage({
   await requireSession();
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
-  const data = await proposalDetail(id);
+  const [data, stats] = await Promise.all([proposalDetail(id), getStats(90)]);
   if (!data) notFound();
 
   const {
@@ -47,6 +48,17 @@ export default async function ProposalPage({
     p.predictionMetric && p.predictionValue !== null
       ? { metric: p.predictionMetric, value: p.predictionValue }
       : null;
+  const format = (p.payloadJson as Record<string, unknown> | null)?.format;
+  const gain = expectedFollows(
+    {
+      format: typeof format === "string" ? format : null,
+      expiresAt: p.expiresAt,
+      predictionMetric: p.predictionMetric,
+      predictionValue: p.predictionValue,
+    },
+    stats,
+  );
+  const per1k = stats.totals.followsPer1k;
   const actual =
     target && latestMetrics
       ? (latestMetrics[target.metric] as number | null)
@@ -54,9 +66,7 @@ export default async function ProposalPage({
 
   return (
     <article className="detail">
-      <Link href="/inbox" className="back">
-        <ArrowLeft /> Back
-      </Link>
+      <BackLink />
 
       {error && decideErrorMessages[error] && (
         <p className="notice notice-error">{decideErrorMessages[error]}</p>
@@ -71,6 +81,12 @@ export default async function ProposalPage({
         )}
       </div>
       <h1 className="detail-title">{p.title}</h1>
+      {canDecide && gain !== null && gain >= 1 && (
+        <p className="detail-gain">
+          <span className="chip chip-gain">~{Math.round(gain)} new followers</span>
+          <span className="muted small">expected for the goal</span>
+        </p>
+      )}
 
       <div className="detail-grid">
         <div className="detail-main">
@@ -179,14 +195,16 @@ export default async function ProposalPage({
             )}
           </section>
 
-          <section className="block block-why">
-            <h2>Why now</h2>
-            <Markdown>{p.whyNow}</Markdown>
-          </section>
-
-          <section className="block">
-            <h2>Evidence</h2>
-            <Markdown>{p.evidence}</Markdown>
+          <section className="block case">
+            <h2>The case</h2>
+            <div className="case-row">
+              <h3>Why this</h3>
+              <Markdown>{p.evidence || "_No evidence given._"}</Markdown>
+            </div>
+            <div className="case-row case-now">
+              <h3>Why now</h3>
+              <Markdown>{p.whyNow}</Markdown>
+            </div>
           </section>
 
           <details className="payload">
@@ -195,15 +213,26 @@ export default async function ProposalPage({
           </details>
         </div>
         <aside className="detail-side">
-          <section className="block">
-            <h2>Prediction</h2>
-            {target && (
+          <section className="block for-goal">
+            <h2>For the goal</h2>
+            {gain !== null && gain >= 1 ? (
+              <div className="target-tile">
+                <span className="num">~{Math.round(gain)}</span>
+                <span className="muted">new followers</span>
+              </div>
+            ) : target ? (
               <div className="target-tile">
                 <span className="num">{formatNumber(target.value)}</span>
                 <span className="muted">{target.metric}</span>
               </div>
+            ) : null}
+            {p.predictionText && <p>{p.predictionText}</p>}
+            {gain !== null && gain >= 1 && target && target.metric !== "follows" && per1k !== null && (
+              <p className="muted small">
+                Agent predicts {formatNumber(target.value)} {target.metric}. Your posts bring {per1k.toFixed(1)} followers
+                per 1,000 views.
+              </p>
             )}
-            <p style={{ marginTop: target ? 0 : 8 }}>{p.predictionText}</p>
           </section>
 
           {p.signalTags.length > 0 && (
@@ -219,7 +248,7 @@ export default async function ProposalPage({
           {canDecide && (
             <div className="decide-card">
               <h2 className="decide-title">Your call</h2>
-              <DecisionPanel id={p.id} body={p.body} />
+              <DecisionPanel id={p.id} body={p.body} title={p.title} />
             </div>
           )}
         </aside>

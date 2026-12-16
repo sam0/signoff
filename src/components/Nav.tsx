@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HistoryIcon, InboxIcon, PulseIcon, StatsIcon } from "./Icons";
+import { HistoryIcon, HomeIcon, PulseIcon, StatsIcon } from "./Icons";
 
 const ITEMS = [
-  { href: "/inbox", label: "Inbox", Icon: InboxIcon },
+  { href: "/inbox", label: "Home", Icon: HomeIcon },
   { href: "/stats", label: "Stats", Icon: StatsIcon },
   { href: "/pulse", label: "Pulse", Icon: PulseIcon },
   { href: "/history", label: "History", Icon: HistoryIcon },

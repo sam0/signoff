@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Google_Sans } from "next/font/google";
 import { getSession } from "@/lib/session";
 import { pendingCount } from "@/lib/queries";
-import { BrandMark, SearchIcon } from "@/components/Icons";
+import { BrandMark } from "@/components/Icons";
 import { Nav } from "@/components/Nav";
 import "./globals.css";
 
@@ -34,28 +34,28 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <BrandMark />
             <span>Signoff</span>
           </Link>
-          {session && (
-            <form action="/history" className="appbar-search" role="search">
-              <SearchIcon />
-              <input type="search" name="q" placeholder="Search decisions" aria-label="Search decisions" />
-            </form>
-          )}
           {!session && (
             <a href="/api/auth/github" className="btn btn-secondary account">
               Sign in
             </a>
           )}
           {session && (
-            <div className="account">
-              <form action="/api/auth/logout" method="post">
-                <button type="submit" className="text-button">
-                  Sign out
-                </button>
-              </form>
-              <span className="avatar" title={session.login}>
-                {session.login.slice(0, 1).toUpperCase()}
-              </span>
-            </div>
+            <details className="account menu">
+              <summary className="avatar" aria-label="Account">
+                {(session.name ?? session.login).slice(0, 1).toUpperCase()}
+              </summary>
+              <div className="menu-pop">
+                <div className="menu-who">
+                  <b>{session.name ?? session.login}</b>
+                  <span className="muted small">@{session.login}</span>
+                </div>
+                <form action="/api/auth/logout" method="post">
+                  <button type="submit" className="menu-item">
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            </details>
           )}
         </header>
         <div className="shell">

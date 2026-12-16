@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { approveMany, decide } from "@/lib/decide";
+import { decide } from "@/lib/decide";
 import { requireSession } from "@/lib/session";
 import { deliverSoon } from "@/lib/webhooks";
 
@@ -44,12 +44,4 @@ export async function rejectAction(form: FormData) {
   if (!result.ok) redirect(`/proposals/${id}?error=${result.error}`);
   deliverSoon();
   redirect(`/inbox?done=rejected`);
-}
-
-export async function approveSelectedAction(form: FormData) {
-  const session = await requireSession();
-  const ids = form.getAll("ids").filter((v): v is string => typeof v === "string" && UUID.test(v));
-  const { approved, skipped } = await approveMany(ids, session.login);
-  deliverSoon();
-  redirect(`/inbox?done=batch&approved=${approved}&skipped=${skipped}`);
 }
