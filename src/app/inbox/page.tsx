@@ -8,13 +8,14 @@ import { getStats } from "@/lib/stats";
 import { expectedFollows, learnings, pace, recommendations, shortDate } from "@/lib/advice";
 import { PulseCard } from "@/components/PulseCard";
 import { Sparkline } from "@/components/Sparkline";
-import { InboxList, type InboxItem } from "./InboxList";
+import { BacklogList, InboxList, type InboxItem } from "./InboxList";
 
 export const dynamic = "force-dynamic";
 
 function doneMessage(q: Record<string, string | undefined>): string | null {
   if (q.done === "approved") return "Approved. The agent picks it up from here.";
   if (q.done === "rejected") return "Rejected. Your note goes back to the agent.";
+  if (q.done === "saved") return "Saved to your backlog. It's at the bottom of this page when you're ready.";
   return null;
 }
 
@@ -35,8 +36,8 @@ export default async function HomePage({
   const session = await requireSession();
   deliverSoon();
   await expireStale();
-  // 90 days: enough history to judge formats and timing.
-  const [rows, pulse, q, stats] = await Promise.all([pendingProposals(), latestPulse(), searchParams, getStats(90)]);
+  // All time: imported history included, so formats and timing have enough posts.
+  const [rows, pulse, q, stats] = await Promise.all([pendingProposals(), latestPulse(), searchParams, getStats(null)]);
   const nowDate = new Date();
   const now = nowDate.getTime();
   const f = stats.followers;
@@ -53,19 +54,22 @@ export default async function HomePage({
   const recos = recommendations(stats, nowDate);
   const learned = learnings(stats, nowDate);
 
-  const items: InboxItem[] = rows.map(({ proposal: x, agentName }, i) => ({
+  const all: (InboxItem & { saved: boolean })[] = rows.map(({ proposal: x, agentName }, i) => ({
+    saved: x.savedAt !== null,
     id: x.id,
     title: x.title,
     type: typeLabel(x.actionType),
     agent: agentName,
     excerpt: excerpt(x.body, 140),
     whyNow: excerpt(x.whyNow, 150),
-    age: timeAgo(x.createdAt, now),
+    age: timeAgo(x.savedAt ?? x.createdAt, now),
     expiry: expiryLabel(x.expiresAt, now),
     expiringSoon: !!x.expiresAt && x.expiresAt.getTime() - now < 86_400_000,
     expired: isExpired(x.expiresAt, now),
     gain: expectedFollows(pendingLite[i], stats),
   }));
+  const items = all.filter((i) => !i.saved);
+  const backlog = all.filter((i) => i.saved);
   // Expiring first, then newest.
   items.sort((a, b) => Number(b.expiringSoon && !b.expired) - Number(a.expiringSoon && !a.expired));
 
@@ -221,6 +225,18 @@ export default async function HomePage({
               <InboxList items={items} />
             )}
           </section>
+
+          {backlog.length > 0 && (
+            <section id="backlog" aria-labelledby="backlog-title">
+              <h2 className="section-title" id="backlog-title">
+                <span>
+                  Backlog <span className="count">{backlog.length}</span>
+                </span>
+              </h2>
+              <p className="section-note">Ideas you saved for later. They still expire when the agent said they would.</p>
+              <BacklogList items={backlog} />
+            </section>
+          )}
         </div>
 
         <aside className="home-side">

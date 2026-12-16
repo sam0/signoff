@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { saveForLaterAction } from "@/app/actions";
 import { QuickApprove } from "./QuickApprove";
 
 export type InboxItem = {
@@ -47,12 +48,46 @@ export function InboxList({ items }: { items: InboxItem[] }) {
               <span />
             )}
             <div className="card-buttons">
+              {!item.expired && (
+                <form action={saveForLaterAction}>
+                  <input type="hidden" name="id" value={item.id} />
+                  <button type="submit" className="btn btn-text" title="Move to your backlog and decide later">
+                    Later
+                  </button>
+                </form>
+              )}
               <Link href={`/proposals/${item.id}`} className="btn btn-text">
                 Open
               </Link>
               {!item.expired && <QuickApprove id={item.id} />}
             </div>
           </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Ideas you parked. Compact rows; open one to decide.
+export function BacklogList({ items }: { items: InboxItem[] }) {
+  return (
+    <ul className="card list backlog">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link href={`/proposals/${item.id}`} className="row">
+            <div className="row-main">
+              <div className="row-title">{item.title}</div>
+              <div className="row-sub">
+                {item.type} · saved {item.age}
+                {item.expiry && (
+                  <span className={item.expired || item.expiringSoon ? "warn" : undefined}> · {item.expiry}</span>
+                )}
+              </div>
+            </div>
+            {item.gain !== null && item.gain >= 1 && (
+              <span className="chip chip-gain">~{Math.round(item.gain)} followers</span>
+            )}
+          </Link>
         </li>
       ))}
     </ul>

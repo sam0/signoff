@@ -71,6 +71,8 @@ export const proposals = pgTable(
     status: proposalStatus("status").notNull().default("pending"),
     createdAt: createdAt(),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
+    // Set when you park an idea in the backlog to decide later. Still pending.
+    savedAt: timestamp("saved_at", { withTimezone: true }),
   },
   (t) => [
     index("proposals_status_created_idx").on(t.status, t.createdAt),

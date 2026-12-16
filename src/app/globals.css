@@ -2058,6 +2058,38 @@ textarea:focus {
   }
 }
 
+.later-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: -6px 0 12px;
+  font-size: 14px;
+}
+.later-bar .btn-text {
+  margin-left: -6px;
+}
+.later-bar.is-saved {
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-container);
+  color: var(--amber);
+}
+.later-bar.is-saved .btn-text {
+  margin-left: auto;
+}
+.card-buttons form {
+  display: flex;
+}
+@media (max-width: 420px) {
+  .card-actions {
+    flex-wrap: wrap;
+  }
+  .card-buttons {
+    margin-left: auto;
+  }
+}
+
 /* The case: why this, why now */
 .case-row + .case-row {
   margin-top: 14px;

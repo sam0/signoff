@@ -63,7 +63,7 @@ export async function expireStale() {
 
 export async function pendingCount(): Promise<number> {
   const [row] = (await getDb().execute(
-    sql`SELECT count(*)::int AS c FROM proposals WHERE status = 'pending'`,
+    sql`SELECT count(*)::int AS c FROM proposals WHERE status = 'pending' AND saved_at IS NULL`,
   )) as unknown as { c: number }[];
   return row?.c ?? 0;
 }

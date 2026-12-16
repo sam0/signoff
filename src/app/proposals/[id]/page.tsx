@@ -10,8 +10,9 @@ import { Markdown } from "@/components/Markdown";
 import { Preview } from "@/components/Preview";
 import { BackLink } from "@/components/BackLink";
 import { getStats } from "@/lib/stats";
-import { expectedFollows } from "@/lib/advice";
+import { expectedFollows, followersPerView } from "@/lib/advice";
 import { DecisionPanel } from "./DecisionPanel";
+import { saveForLaterAction } from "@/app/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export default async function ProposalPage({
   await requireSession();
   const [{ id }, { error }] = await Promise.all([params, searchParams]);
   if (!UUID.test(id)) notFound();
-  const [data, stats] = await Promise.all([proposalDetail(id), getStats(90)]);
+  const [data, stats] = await Promise.all([proposalDetail(id), getStats(null)]);
   if (!data) notFound();
 
   const {
@@ -58,7 +59,7 @@ export default async function ProposalPage({
     },
     stats,
   );
-  const per1k = stats.totals.followsPer1k;
+  const rate = followersPerView(stats);
   const actual =
     target && latestMetrics
       ? (latestMetrics[target.metric] as number | null)
@@ -81,6 +82,27 @@ export default async function ProposalPage({
         )}
       </div>
       <h1 className="detail-title">{p.title}</h1>
+      {canDecide && (
+        <form action={saveForLaterAction} className={`later-bar${p.savedAt ? " is-saved" : ""}`}>
+          <input type="hidden" name="id" value={p.id} />
+          {p.savedAt ? (
+            <>
+              <span>In your backlog since {timeAgo(p.savedAt, now)}.</span>
+              <input type="hidden" name="save" value="0" />
+              <button type="submit" className="btn btn-text">
+                Move back to Home
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="muted">Not ready to decide?</span>
+              <button type="submit" className="btn btn-text">
+                Save for later
+              </button>
+            </>
+          )}
+        </form>
+      )}
       {canDecide && gain !== null && gain >= 1 && (
         <p className="detail-gain">
           <span className="chip chip-gain">~{Math.round(gain)} new followers</span>
@@ -227,10 +249,10 @@ export default async function ProposalPage({
               </div>
             ) : null}
             {p.predictionText && <p>{p.predictionText}</p>}
-            {gain !== null && gain >= 1 && target && target.metric !== "follows" && per1k !== null && (
+            {gain !== null && gain >= 1 && target && target.metric !== "follows" && rate !== null && (
               <p className="muted small">
-                Agent predicts {formatNumber(target.value)} {target.metric}. Your posts bring {per1k.toFixed(1)} followers
-                per 1,000 views.
+                Agent predicts {formatNumber(target.value)} {target.metric}. The account gains about{" "}
+                {(rate * 10000).toFixed(rate * 10000 >= 10 ? 0 : 1)} followers per 10,000 views.
               </p>
             )}
           </section>

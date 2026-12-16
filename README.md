@@ -59,9 +59,10 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] Render Blueprint (`render.yaml`) for free-tier hosting, with Neon for Postgres
 - [x] GitHub sign-in for one allowed account
 - [x] Home: followers vs the goal with a projected date, "Do this next" (up to 3 recommendations, each with why, why now and what it's worth in followers), ideas waiting for your OK with their expected followers, and what's working
-- [x] Recommendations are plain rules over the Instagram numbers the agent reports (format, topic, posting time, missed days, prediction accuracy). No AI; each one shows its math
+- [x] Recommendations are plain rules over the Instagram numbers the agent reports (format, topic, posting time, missed days, prediction accuracy). They rank on follows per post when Instagram gives them, otherwise on views, converted to followers with the account's own views-to-followers rate. No AI; each one shows its math
 - [x] Detail view with preview, why now, evidence, prediction
 - [x] Approve right from Home (5 seconds to undo), or open an idea to edit then approve, or reject with a note
+- [x] Backlog: tap Later to park an idea and decide another time. It stays pending for the agent and still expires when the agent said it would
 - [x] Signed webhook to the agent when a proposal is decided, with retries; polling as the fallback
 - [x] Outcome and metrics endpoints, and actual vs predicted on the proposal page
 - [x] GooglyIQ agent wired end to end (lives in the GooglyIQ repo; guide in [docs/agents.md](docs/agents.md))
