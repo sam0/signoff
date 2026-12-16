@@ -1,19 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import { getSession } from "@/lib/session";
 import { pendingCount } from "@/lib/queries";
-import { BrandMark } from "@/components/Icons";
-import { TabBar } from "@/components/TabBar";
+import { BrandMark, SearchIcon } from "@/components/Icons";
+import { Nav } from "@/components/Nav";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const space = Space_Grotesk({ subsets: ["latin"], variable: "--font-space", display: "swap" });
+const sans = Google_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap", axes: ["opsz"], adjustFontFallback: false });
 
 export const metadata: Metadata = {
   title: "Signoff",
   description: "The decision loop for AI agents: listen, decide, approve, post, measure, learn.",
-  appleWebApp: { capable: true, title: "Signoff", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Signoff", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -21,8 +20,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0a0c10" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f5f9" },
+    { media: "(prefers-color-scheme: dark)", color: "#131314" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafd" },
   ],
 };
 
@@ -30,28 +29,36 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const session = await getSession();
   const pending = session ? await pendingCount() : 0;
   return (
-    <html lang="en" className={`${inter.variable} ${space.variable}`}>
-      <body>
-        <header className="topbar">
+    <html lang="en" className={sans.variable}>
+      <body className={session ? "signed-in" : "signed-out"}>
+        <header className="appbar">
           <Link href={session ? "/inbox" : "/"} className="brand">
             <BrandMark />
-            Signoff
+            <span>Signoff</span>
           </Link>
           {session && (
-            <div className="avatar-menu">
-              <span className="avatar" title={session.login}>
-                {session.login.slice(0, 1)}
-              </span>
+            <form action="/history" className="appbar-search" role="search">
+              <SearchIcon />
+              <input type="search" name="q" placeholder="Search decisions" aria-label="Search decisions" />
+            </form>
+          )}
+          {session && (
+            <div className="account">
               <form action="/api/auth/logout" method="post">
-                <button type="submit" className="link-button">
+                <button type="submit" className="text-button">
                   Sign out
                 </button>
               </form>
+              <span className="avatar" title={session.login}>
+                {session.login.slice(0, 1).toUpperCase()}
+              </span>
             </div>
           )}
         </header>
-        <main className="page">{children}</main>
-        {session && <TabBar pending={pending} />}
+        <div className="shell">
+          {session && <Nav pending={pending} />}
+          <main className="page">{children}</main>
+        </div>
       </body>
     </html>
   );

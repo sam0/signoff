@@ -43,17 +43,18 @@ export const PlayIcon = (p: P) => (
   </svg>
 );
 
+export const SearchIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m20 20-4.2-4.2" />
+  </svg>
+);
+
 export function BrandMark({ className = "brand-mark" }: P) {
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7c6cff" />
-          <stop offset="1" stopColor="#2ee6a6" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#sg)" />
-      <path d="M9 16.5l4.6 4.5L23 11" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="32" height="32" rx="10" fill="#0b57d0" />
+      <path d="M9.5 16.5l4.3 4.3L22.5 12" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

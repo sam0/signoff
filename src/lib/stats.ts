@@ -1,12 +1,14 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { METRIC_NAMES } from "@/db/schema";
+import { IMPORTED_BY } from "@/lib/proposals";
 
 // Creator analytics, computed from what agents report. No AI here: plain
 // arithmetic over decisions, outcomes and metric snapshots.
 
 export const FOLLOWER_GOAL = Number(process.env.FOLLOWER_GOAL ?? 1000);
-const WINDOW_DAYS = 30;
+export const RANGES = [7, 30, 90] as const;
+export type Range = (typeof RANGES)[number] | null; // null = all time
 const MISSED_DAYS_WINDOW = 14;
 // A prediction is only scored once its latest snapshot is this old, so a
 // 1-hour snapshot doesn't count as a miss.
@@ -69,7 +71,7 @@ export type Stats = {
     series: { at: Date; followers: number }[];
     goal: number;
   };
-  window: number;
+  window: Range;
   posts: Post[];
   totals: {
     posts: number;
@@ -138,8 +140,10 @@ function group(posts: Post[], keysOf: (p: Post) => string[]): GroupRow[] {
     .sort((a, b) => (b.avgFollows ?? -1) - (a.avgFollows ?? -1) || (b.avgViews ?? -1) - (a.avgViews ?? -1));
 }
 
-export async function getStats(now = new Date()): Promise<Stats> {
+export async function getStats(days: Range = 30, now = new Date()): Promise<Stats> {
   const db = getDb();
+  const since = (days === null ? new Date(0) : new Date(now.getTime() - days * 86_400_000)).toISOString();
+  const followersSince = (days === null ? new Date(0) : new Date(now.getTime() - Math.max(days, 30) * 86_400_000)).toISOString();
 
   const [postedRows, decisionRows, followerRows] = await Promise.all([
     db.execute(sql`
@@ -157,14 +161,14 @@ export async function getStats(now = new Date()): Promise<Stats> {
       FROM proposals p
       JOIN o ON o.proposal_id = p.id AND o.status = 'done'
       LEFT JOIN m ON m.proposal_id = p.id
-      WHERE o.reported_at > now() - make_interval(days => ${WINDOW_DAYS})
+      WHERE o.reported_at > ${since}
       ORDER BY o.reported_at DESC
     `),
     db.execute(sql`
       SELECT d.decision, d.edited_body IS NOT NULL AS edited,
              EXTRACT(EPOCH FROM (d.decided_at - p.created_at)) / 60 AS minutes
       FROM decisions d JOIN proposals p ON p.id = d.proposal_id
-      WHERE d.decided_at > now() - make_interval(days => ${WINDOW_DAYS})
+      WHERE d.decided_at > ${since} AND d.decided_by <> ${IMPORTED_BY}
     `),
     db.execute(sql`
       WITH latest AS (
@@ -173,14 +177,14 @@ export async function getStats(now = new Date()): Promise<Stats> {
       SELECT s.followers, s.recorded_at, a.name AS agent
       FROM account_stats s JOIN latest l ON l.agent_id = s.agent_id
       JOIN agents a ON a.id = s.agent_id
-      WHERE s.recorded_at > now() - interval '90 days'
+      WHERE s.recorded_at > ${followersSince}
       ORDER BY s.recorded_at
     `),
   ]);
 
   const [expiredRow] = (await db.execute(sql`
     SELECT count(*)::int AS c FROM proposals
-    WHERE status = 'expired' AND expires_at > now() - make_interval(days => ${WINDOW_DAYS})
+    WHERE status = 'expired' AND expires_at > ${since}
   `)) as unknown as { c: number }[];
 
   const posts: Post[] = (postedRows as unknown as PostedRow[]).map((r) => {
@@ -255,7 +259,7 @@ export async function getStats(now = new Date()): Promise<Stats> {
       series,
       goal: FOLLOWER_GOAL,
     },
-    window: WINDOW_DAYS,
+    window: days,
     posts,
     totals: {
       posts: posts.length,

@@ -12,16 +12,15 @@ export default async function PulsePage() {
 
   return (
     <>
-      <div className="hello">
-        <h1>Pulse</h1>
-        <p>What your agents are seeing, and what they've learned.</p>
+      <div className="page-head">
+        <div>
+          <h1>Pulse</h1>
+          <p className="lede">What your agents are seeing, and what they&apos;ve learned.</p>
+        </div>
       </div>
 
       {rows.length === 0 ? (
-        <div className="empty">
-          <div className="empty-icon" aria-hidden>
-            📡
-          </div>
+        <div className="card empty">
           <strong>No pulse yet</strong>
           Agents send a daily pulse (what's happening and why it matters) and a weekly readout (what worked, what
           didn't, what to try next).
@@ -29,9 +28,9 @@ export default async function PulsePage() {
       ) : (
         <div className="feed">
           {rows.map(({ signal: s, agentName }) => (
-            <article key={s.id} className={`feed-item ${s.kind}`}>
+            <article key={s.id} className={`card feed-item ${s.kind}`}>
               <div className="feed-meta">
-                <span className={`chip ${s.kind === "readout" ? "chip-approved" : "chip-type"}`}>
+                <span className={`chip ${s.kind === "readout" ? "chip-readout" : "chip-type"}`}>
                   {s.kind === "readout" ? "Weekly readout" : "Daily pulse"}
                 </span>
                 <span className="muted">
