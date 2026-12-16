@@ -1293,370 +1293,204 @@ a.card:hover {
 .landing {
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 4px 24px;
+  padding: 48px 0 16px;
 }
 .hero {
-  display: grid;
-  gap: 40px;
-  align-items: center;
-}
-@media (min-width: 960px) {
-  .landing {
-    padding-top: 56px;
-  }
-  .hero {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: 64px;
-  }
-}
-.eyebrow {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-  font-size: 13px;
-  font-weight: 500;
+  text-align: center;
+  max-width: 760px;
+  margin: 0 auto;
 }
 .hero h1 {
-  font-size: clamp(40px, 6.2vw, 68px);
-  line-height: 1.05;
+  font-size: clamp(40px, 7vw, 72px);
+  line-height: 1.08;
   font-weight: 400;
   letter-spacing: -0.02em;
-  margin: 20px 0 20px;
+  margin: 0 0 20px;
 }
 .gradient-text {
-  background: linear-gradient(90deg, #4285f4 0%, #9b72cb 55%, #d96570 100%);
+  background: linear-gradient(90deg, #4285f4, #9b72cb 55%, #d96570);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .hero-sub {
-  font-size: 18px;
-  line-height: 1.55;
+  font-size: clamp(17px, 2.2vw, 20px);
+  line-height: 1.5;
   color: var(--text-2);
+  margin: 0 auto 32px;
   max-width: 34em;
-  margin: 0 0 28px;
 }
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
 }
 .btn-lg {
   min-height: 52px;
-  padding: 0 28px;
+  padding: 0 32px;
   border-radius: 26px;
   font-size: 16px;
 }
-.hero-note {
-  margin: 20px 0 0;
-  font-size: 14px;
+.shot {
+  margin: 64px auto 0;
+  max-width: 1040px;
+}
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  border: 1px solid var(--outline);
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.1), 0 24px 48px -12px rgba(60, 64, 67, 0.25);
+}
+.shot figcaption {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 12.5px;
   color: var(--text-3);
 }
 
-.hero-demo {
-  position: relative;
-  display: grid;
-  gap: 14px;
-  padding: 28px;
-  border-radius: 28px;
-  background:
-    radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, #9b72cb 22%, transparent), transparent 60%),
-    radial-gradient(100% 80% at 0% 100%, color-mix(in srgb, #4285f4 22%, transparent), transparent 60%),
-    var(--surface-2);
-  border: 1px solid var(--outline);
+.how {
+  margin: 96px auto 0;
+  text-align: center;
 }
-.demo-card {
-  background: var(--surface);
-  border: 1px solid var(--outline);
-  border-radius: var(--radius);
-  padding: 16px 18px;
-  box-shadow: var(--elev-2);
-}
-.demo-proposal {
-  animation: rise 0.6s ease-out both;
-}
-.demo-result {
-  margin-left: 12%;
-  animation: rise 0.6s 0.15s ease-out both;
-}
-.demo-followers {
-  position: absolute;
-  top: -18px;
-  right: -14px;
-  padding: 12px 16px;
-  animation: rise 0.6s 0.3s ease-out both;
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .demo-card {
-    animation: none;
-  }
-}
-.demo-title {
-  font-size: 18px;
-  font-weight: 500;
-  margin: 10px 0 2px;
-}
-.demo-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 14px;
-}
-.demo-btns {
-  display: flex;
-  gap: 8px;
-}
-.demo-btn {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 18px;
-  font-size: 14px;
-  font-weight: 500;
-}
-.demo-btn.ghost {
-  border: 1px solid var(--outline-strong);
-  color: var(--red);
-}
-.demo-btn.go {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.demo-result-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  color: var(--text-2);
-}
-.demo-result-line b {
-  color: var(--text);
-  font-weight: 500;
-}
-.demo-big {
-  font-size: 30px;
-  line-height: 1.1;
-  color: var(--text);
-}
-.demo-big.hit {
-  color: var(--green);
-}
-.demo-followers .demo-big {
-  margin: 2px 0 4px;
-}
-.demo-tag {
-  position: absolute;
-  left: 28px;
-  bottom: -11px;
-  padding: 2px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  background: var(--surface);
-  border: 1px solid var(--outline);
-  color: var(--text-3);
-}
-@media (max-width: 560px) {
-  .hero-demo {
-    padding: 20px 16px;
-    margin-top: 12px;
-  }
-  .demo-result {
-    margin-left: 0;
-  }
-  .demo-followers {
-    position: static;
-    order: -1;
-    justify-self: end;
-    margin-top: -36px;
-  }
-  .demo-foot {
-    flex-wrap: wrap;
-  }
-}
-
-.cycle {
-  display: grid;
-  gap: 40px;
-  align-items: center;
-  margin-top: 72px;
-  padding: 40px 24px;
-  border-radius: 28px;
-  background: var(--surface);
-  border: 1px solid var(--outline);
-}
-@media (min-width: 960px) {
-  .cycle {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas: "head ring" "steps ring";
-    gap: 0 56px;
-    margin-top: 96px;
-    padding: 56px;
-  }
-}
-@media (min-width: 960px) {
-  .cycle-head {
-    grid-area: head;
-    align-self: end;
-  }
-  .cycle .ring {
-    grid-area: ring;
-  }
-  .cycle-steps {
-    grid-area: steps;
-    align-self: start;
-  }
-}
-.cycle-sub {
-  margin-bottom: 0 !important;
-}
-.cycle-steps .step-num {
-  color: #fff;
-}
-.cycle h2 {
-  font-size: clamp(30px, 4vw, 44px);
-  line-height: 1.1;
+.how h2 {
+  font-size: clamp(28px, 4vw, 40px);
   font-weight: 400;
-  letter-spacing: -0.02em;
-  margin: 16px 0 12px;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
 }
-.cycle-sub {
+.how-sub {
   font-size: 17px;
   color: var(--text-2);
-  margin: 0;
+  margin: 0 0 48px;
 }
-.cycle-steps {
-  margin-top: 16px !important;
-}
-.cycle-steps {
+.loop-steps {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  position: relative;
 }
-.cycle-steps li {
-  display: grid;
-  grid-template-columns: 36px 1fr;
-  gap: 14px;
-  padding: 12px 0;
+.loop-steps::before {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 2px;
+  background: var(--outline);
 }
-.cycle-steps li + li {
-  border-top: 1px solid var(--outline);
+.loop-steps li {
+  position: relative;
+  padding: 0 8px;
 }
-.cycle-steps b {
-  display: block;
-  font-weight: 500;
-  font-size: 16px;
-}
-.cycle-steps span {
-  color: var(--text-2);
-  font-size: 14.5px;
-}
-.step-num {
+.loop-icon {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
   border-radius: 50%;
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
-  background: var(--c);
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, #fff);
+  box-shadow: 0 0 0 8px var(--bg);
 }
-
-.ring {
+.loop-icon svg {
+  width: 26px;
+  height: 26px;
+}
+.loop-steps h3 {
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+.loop-steps p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.loop-back {
   position: relative;
-  width: min(420px, 100%);
-  aspect-ratio: 1;
-  margin: 0 auto;
+  margin-top: 16px;
 }
-.ring svg {
-  position: absolute;
-  inset: 0;
+.loop-back svg {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: 40px;
   overflow: visible;
 }
-.ring-track {
+.loop-back path {
   fill: none;
-  stroke: url(#ring-grad);
-  stroke-width: 3;
-}
-.ring-arrow {
-  fill: none;
-  stroke: url(#ring-grad);
-  stroke-width: 3;
+  stroke: var(--outline-strong);
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
-.ring-runner {
-  fill: #fff;
-  stroke: var(--primary);
-  stroke-width: 3;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ring-runner {
-    display: none;
-  }
-}
-.ring-node {
+.loop-back span {
   position: absolute;
-  transform: translate(-50%, -50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px 8px 8px;
-  border-radius: 24px;
-  background: var(--surface);
-  border: 1px solid var(--outline);
-  box-shadow: var(--elev-2);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.ring-node .step-num {
-  width: 28px;
-  height: 28px;
-  font-size: 13px;
-}
-.ring-center {
-  position: absolute;
-  inset: 26%;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: 4px;
-}
-.ring-center strong {
-  font-size: 22px;
-  font-weight: 400;
-  line-height: 1.2;
-}
-.ring-center span {
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  padding: 0 12px;
+  background: var(--bg);
   font-size: 13px;
   color: var(--text-3);
 }
-@media (max-width: 420px) {
-  .ring-node {
-    font-size: 13.5px;
-    padding: 6px 12px 6px 6px;
+@media (max-width: 760px) {
+  .landing {
+    padding-top: 24px;
   }
-  .ring-center strong {
-    font-size: 17px;
+  .shot {
+    margin-top: 40px;
+  }
+  .shot img {
+    border-radius: 12px;
+  }
+  .how {
+    margin-top: 64px;
+    text-align: left;
+  }
+  .how h2,
+  .how-sub {
+    text-align: center;
+  }
+  .loop-steps {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .loop-steps::before {
+    top: 28px;
+    bottom: 28px;
+    left: 28px;
+    right: auto;
+    width: 2px;
+    height: auto;
+  }
+  .loop-steps li {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    column-gap: 16px;
+    padding: 0;
+  }
+  .loop-icon {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .loop-steps h3 {
+    margin-top: 4px;
+  }
+  .loop-back {
+    display: none;
+  }
+  .loop-steps li:last-child p::after {
+    content: " Then back to Learn.";
+    color: var(--text-3);
   }
 }
 
@@ -1666,10 +1500,11 @@ a.card:hover {
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  margin-top: 64px;
+  margin-top: 96px;
   padding: 24px 0 8px;
   border-top: 1px solid var(--outline);
-  color: var(--text-2);
+  font-size: 14px;
+  color: var(--text-3);
 }
 .credit b {
   color: var(--text);
@@ -1678,22 +1513,15 @@ a.card:hover {
 .credit nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 20px;
 }
 .credit nav a {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: 18px;
-  border: 1px solid var(--outline-strong);
-  color: var(--primary);
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--text-2);
   text-decoration: none;
 }
 .credit nav a:hover {
-  background: var(--surface-2);
+  color: var(--primary);
+  text-decoration: underline;
 }
 
 /* ---------- Proposal detail ---------- */

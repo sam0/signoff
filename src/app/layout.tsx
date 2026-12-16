@@ -40,6 +40,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <input type="search" name="q" placeholder="Search decisions" aria-label="Search decisions" />
             </form>
           )}
+          {!session && (
+            <a href="/api/auth/github" className="btn btn-secondary account">
+              Sign in
+            </a>
+          )}
           {session && (
             <div className="account">
               <form action="/api/auth/logout" method="post">
