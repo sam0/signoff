@@ -1,8 +1,8 @@
-/* Signoff: a clean, Google-style dashboard. Light by default, dark when the
-   device asks for it. Tokens follow Material 3 naming loosely. */
+/* Signoff: a clean, Google-style dashboard. Light only, on purpose.
+   Tokens follow Material 3 naming loosely. */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --font: var(--font-sans), "Google Sans", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
@@ -43,43 +43,6 @@
   --appbar: 64px;
   --sidenav: 256px;
   --bottomnav: 72px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131314;
-    --surface: #1e1f20;
-    --surface-2: #28292a;
-    --surface-3: #333537;
-    --outline: #37393b;
-    --outline-strong: #5c5f61;
-    --text: #e3e3e3;
-    --text-2: #c4c7c5;
-    --text-3: #8e918f;
-
-    --primary: #a8c7fa;
-    --on-primary: #062e6f;
-    --primary-container: #0842a0;
-    --on-primary-container: #d3e3fd;
-    --primary-hover: #c2d7fb;
-
-    --green: #6dd58c;
-    --green-container: #0f5223;
-    --on-green-container: #c4eed0;
-    --red: #f2b8b5;
-    --red-container: #8c1d18;
-    --on-red-container: #f9dedc;
-    --amber: #f6c453;
-    --amber-container: #4a3800;
-    --violet: #d0bcff;
-    --violet-container: #4f378b;
-
-    --series: #8ab4f8;
-    --track: #333537;
-
-    --elev-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px 1px rgba(0, 0, 0, 0.2);
-    --elev-2: 0 1px 3px rgba(0, 0, 0, 0.45), 0 4px 8px 3px rgba(0, 0, 0, 0.25);
-  }
 }
 
 /* ---------- Base ---------- */
@@ -1526,22 +1489,83 @@ a.card:hover {
   }
 }
 
-.steps {
+.cycle {
   display: grid;
-  gap: 16px;
-  margin-top: 64px;
-}
-@media (min-width: 760px) {
-  .steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-top: 88px;
-  }
-}
-.step {
-  padding: 22px 22px 24px;
-  border-radius: var(--radius);
+  gap: 40px;
+  align-items: center;
+  margin-top: 72px;
+  padding: 40px 24px;
+  border-radius: 28px;
   background: var(--surface);
   border: 1px solid var(--outline);
+}
+@media (min-width: 960px) {
+  .cycle {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "head ring" "steps ring";
+    gap: 0 56px;
+    margin-top: 96px;
+    padding: 56px;
+  }
+}
+@media (min-width: 960px) {
+  .cycle-head {
+    grid-area: head;
+    align-self: end;
+  }
+  .cycle .ring {
+    grid-area: ring;
+  }
+  .cycle-steps {
+    grid-area: steps;
+    align-self: start;
+  }
+}
+.cycle-sub {
+  margin-bottom: 0 !important;
+}
+.cycle-steps .step-num {
+  color: #fff;
+}
+.cycle h2 {
+  font-size: clamp(30px, 4vw, 44px);
+  line-height: 1.1;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  margin: 16px 0 12px;
+}
+.cycle-sub {
+  font-size: 17px;
+  color: var(--text-2);
+  margin: 0;
+}
+.cycle-steps {
+  margin-top: 16px !important;
+}
+.cycle-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.cycle-steps li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 14px;
+  padding: 12px 0;
+}
+.cycle-steps li + li {
+  border-top: 1px solid var(--outline);
+}
+.cycle-steps b {
+  display: block;
+  font-weight: 500;
+  font-size: 16px;
+}
+.cycle-steps span {
+  color: var(--text-2);
+  font-size: 14.5px;
 }
 .step-num {
   display: grid;
@@ -1549,19 +1573,91 @@ a.card:hover {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
+  color: #fff;
   font-weight: 700;
   font-size: 14px;
+  background: var(--c);
 }
-.step h2 {
-  font-size: 20px;
+
+.ring {
+  position: relative;
+  width: min(420px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ring-track {
+  fill: none;
+  stroke: url(#ring-grad);
+  stroke-width: 3;
+}
+.ring-arrow {
+  fill: none;
+  stroke: url(#ring-grad);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ring-runner {
+  fill: #fff;
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-runner {
+    display: none;
+  }
+}
+.ring-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  box-shadow: var(--elev-2);
   font-weight: 500;
-  margin: 14px 0 6px;
+  white-space: nowrap;
 }
-.step p {
-  margin: 0;
-  color: var(--text-2);
+.ring-node .step-num {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+.ring-center {
+  position: absolute;
+  inset: 26%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 4px;
+}
+.ring-center strong {
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.ring-center span {
+  font-size: 13px;
+  color: var(--text-3);
+}
+@media (max-width: 420px) {
+  .ring-node {
+    font-size: 13.5px;
+    padding: 6px 12px 6px 6px;
+  }
+  .ring-center strong {
+    font-size: 17px;
+  }
 }
 
 .credit {
