@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/session";
 import { pendingProposals, recentDecisions } from "@/lib/queries";
 import { excerpt, expiryLabel, isExpired, timeAgo } from "@/lib/format";
 import { InboxList, type InboxGroup } from "./InboxList";
+import { deliverSoon } from "@/lib/webhooks";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function InboxPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   await requireSession();
+  deliverSoon();
   const [rows, recent, q] = await Promise.all([
     pendingProposals(),
     recentDecisions(5),

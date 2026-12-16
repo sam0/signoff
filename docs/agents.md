@@ -1,0 +1,111 @@
+# Connecting an agent to Signoff
+
+This is the whole loop from the agent's side. It's written for the GooglyIQ agent, but any agent works the same way.
+
+The rule: **the agent never acts on something until Signoff says it's approved, and it publishes `decision.final_body`, not its own draft.** Signoff never posts anything itself.
+
+## 0. Setup
+
+You need two things, both kept in the agent's secrets:
+
+- `SIGNOFF_URL`, for example `https://signoff-sxns.onrender.com`
+- `SIGNOFF_API_KEY`, from `npm run agent:create -- --name googlyiq`
+
+If the agent can receive HTTP requests, give Signoff a callback URL:
+
+```bash
+npm run agent:callback -- --name googlyiq --callback https://your-agent.example.com/signoff
+```
+
+If it can't, skip that and poll (step 2).
+
+Render's free plan sleeps after 15 idle minutes, so the first request can take 30 to 60 seconds. Use a timeout of at least 90 seconds and retry once.
+
+## 1. Propose
+
+```bash
+curl -X POST "$SIGNOFF_URL/api/proposals" \
+  -H "Authorization: Bearer $SIGNOFF_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Post reel: MI Tribe Quiz, Round 2",
+    "body": "Caption text, exactly as it would be posted",
+    "action_type": "instagram_reel",
+    "preview_url": "https://link-to-the-rendered-video.mp4",
+    "payload": { "quiz_id": "mi-tribe-r2" },
+    "why_now": "What signal makes this the right thing today",
+    "evidence": "What our own numbers say",
+    "prediction": { "text": "Expect 1,500+ views", "metric": "views", "value": 1500 },
+    "signal_tags": ["tribe_unserved", "comment_request"],
+    "expires_at": "2026-12-13T06:00:00Z"
+  }'
+```
+
+Save the `id` it returns. Set `expires_at` when the item goes stale (a match-day post is worthless the next day). Expired proposals can't be approved.
+
+Put everything the executor needs in `payload`, so the agent can act from the decision alone.
+
+## 2. Wait for the decision
+
+**Webhook.** Signoff POSTs to your callback URL:
+
+```json
+{ "event": "proposal.decided", "delivery_id": "…", "proposal": { "id": "…", "status": "approved", "decision": { "decision": "approved", "final_body": "…", "edited": true, "note": "…" }, "…": "…" } }
+```
+
+Check the signature before trusting it (Node):
+
+```js
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+
+function verifySignoff(rawBody, header, apiKey) {
+  const { t, v1 } = Object.fromEntries(header.split(",").map((kv) => kv.split("=")));
+  if (!t || !v1 || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+  const secret = createHash("sha256").update(apiKey).digest("hex");
+  const expected = createHmac("sha256", secret).update(`${t}.${rawBody}`).digest("hex");
+  return v1.length === expected.length && timingSafeEqual(Buffer.from(v1), Buffer.from(expected));
+}
+```
+
+Answer `200` quickly and do the work afterwards. The same `delivery_id` can arrive twice; ignore repeats.
+
+**Polling.** `GET $SIGNOFF_URL/api/proposals/<id>` until `status` is no longer `pending`. Every 15 minutes is plenty. Webhook retries also run when you poll.
+
+## 3. Act, only if approved
+
+- `approved`: publish `decision.final_body`. If `decision.edited` is true, the human changed your draft; read `decision.note` for why.
+- `rejected`: don't publish. `decision.note` says why. Learn from it.
+- `expired`: don't publish.
+
+## 4. Report the outcome
+
+```bash
+curl -X POST "$SIGNOFF_URL/api/proposals/<id>/outcome" \
+  -H "Authorization: Bearer $SIGNOFF_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "status": "done", "result_url": "https://www.instagram.com/reel/..." }'
+```
+
+If it failed, send `"status": "failed"` with a `note`. If a retry works, send `done` later; the latest report wins.
+
+## 5. Report metrics, more than once
+
+Send running totals each time you check. Suggested: 1 hour, 24 hours, 72 hours, 7 days after posting.
+
+```bash
+curl -X POST "$SIGNOFF_URL/api/proposals/<id>/metrics" \
+  -H "Authorization: Bearer $SIGNOFF_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "views": 1820, "likes": 97, "comments": 12, "shares": 31, "saves": 18, "follows": 6 }'
+```
+
+Send whatever you have; missing fields are fine. Always include `follows` if the platform gives it: it's the number that was missing for half the posts in the Dec 12 audit.
+
+## Errors
+
+Every error looks like `{ "error": { "code": "...", "message": "...", "details": [...] } }`.
+
+| Code | When |
+| --- | --- |
+| `401` | Missing, invalid or revoked key |
+| `404` | Not your proposal, or no such id |
+| `409` | Out of order: outcome before approval, or metrics before a `done` outcome |
+| `422` | Validation. `details` lists each problem |

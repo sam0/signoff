@@ -38,13 +38,14 @@ Signoff never posts anything itself, and it doesn't call an LLM. It routes decis
 <p>
   <img src="docs/screenshots/inbox.png" alt="Inbox on a phone" width="280">
   <img src="docs/screenshots/detail.png" alt="Proposal detail with approve, edit and reject" width="280">
+  <img src="docs/screenshots/result.png" alt="Approved proposal with outcome and actual vs predicted views" width="280">
 </p>
 
 <sub>Sample data.</sub>
 
 ## Status
 
-Steps 1 and 2 of 5 from [SPEC.md](SPEC.md) are done. What works today:
+Steps 1 to 3 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 
 - [x] Postgres schema for agents, proposals, decisions, outcomes, metrics, signals
 - [x] `POST /api/proposals` with per-agent API keys (stored as hashes, revocable)
@@ -56,10 +57,12 @@ Steps 1 and 2 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] Inbox: pending proposals, newest first, grouped by agent, built for a phone
 - [x] Detail view with preview, why now, evidence, prediction
 - [x] Approve, edit then approve, reject with a note; select several and approve them as written
-- [ ] Webhook delivery, outcome and metrics endpoints (step 3)
+- [x] Signed webhook to the agent when a proposal is decided, with retries; polling as the fallback
+- [x] Outcome and metrics endpoints, and actual vs predicted on the proposal page
+- [ ] GooglyIQ agent wired end to end (lives in the GooglyIQ repo; guide in [docs/agents.md](docs/agents.md))
 - [ ] History, learnings view, signals panel, expiry, email nudge (step 4)
 
-Decisions are recorded with who, when, the note, and the edited body. Agents get them by polling `GET /api/proposals/:id` until webhooks land in step 3. Proposals past `expires_at` can't be approved, but their status only flips to `expired` when someone tries; a proper expiry job comes in step 4.
+Decisions are recorded with who, when, the note, and the edited body. Proposals past `expires_at` can't be approved, but their status only flips to `expired` when someone tries; a proper expiry job comes in step 4.
 
 ## Run it locally
 
@@ -127,12 +130,44 @@ Responses:
 
 ### `GET /api/proposals/:id`
 
-Returns the proposal, including `decision` (which is `null` until a human acts on it). An agent can only read its own proposals. Any other id returns `404`.
+Returns the proposal, including `decision` (`null` until a human acts on it), the latest `outcome`, and `latest_metrics`. When a proposal was edited before approval, `decision.final_body` is the edited text: publish that, not `body`. An agent can only read its own proposals. Any other id returns `404`.
+
+### `POST /api/proposals/:id/outcome`
+
+What happened after the agent acted. Only for approved proposals (`409` otherwise). You can report more than once; the latest wins.
+
+```json
+{ "status": "done", "result_url": "https://www.instagram.com/reel/...", "note": "optional" }
+```
+
+`status` is `done` or `failed`.
+
+### `POST /api/proposals/:id/metrics`
+
+A snapshot of running totals, not deltas. Send one each time you check (for example at 1 hour, 24 hours, 72 hours and 7 days). Needs a `done` outcome first (`409` otherwise).
+
+```json
+{ "views": 1820, "likes": 97, "comments": 12, "shares": 31, "saves": 18, "follows": 6 }
+```
+
+Every field is optional, but send at least one. `recorded_at` defaults to now.
+
+### Webhook
+
+If the agent has a callback URL, Signoff POSTs `{ "event": "proposal.decided", "delivery_id": "...", "proposal": { ... } }` to it when a proposal is approved or rejected. The `proposal` is the same shape `GET` returns.
+
+- It's signed. `Signoff-Signature: t=<unix seconds>,v1=<hex>`, where `v1` is HMAC-SHA256 of `<t>.<raw body>`, keyed with the hex SHA-256 of the agent's API key. There's no second secret to keep.
+- Any non-2xx or no answer within 10 seconds counts as a failure. Retries come at about 1, 5, 30, 120 and 720 minutes, then it stops.
+- Render's free plan has no background worker, so retries run the next time Signoff handles a request. That means delivery can lag when nothing is happening. Polling `GET` always works.
+- The same decision can arrive twice. Use `delivery_id` to ignore repeats.
+
+[docs/agents.md](docs/agents.md) has the whole loop for an agent, with code to check the signature.
 
 ## Managing agents
 
 ```bash
 npm run agent:create -- --name <name> [--callback <url>]
+npm run agent:callback -- --name <name> --callback <url|none>
 npm run agent:create -- --name <name> --rotate   # new key, old one stops working
 npm run agent:revoke -- --name <name>
 npm run agent:list

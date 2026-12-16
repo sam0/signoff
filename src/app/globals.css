@@ -462,3 +462,45 @@ textarea {
   color: var(--text);
   resize: vertical;
 }
+
+/* Delivery and results */
+.delivery {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.small {
+  font-size: 13px;
+}
+.pva {
+  font-size: 17px;
+  margin: 8px 0;
+}
+.pva-hit strong:first-child {
+  color: var(--approve);
+}
+.pva-miss strong:first-child {
+  color: var(--warn);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.metrics div {
+  background: var(--tag-bg);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.metrics dt {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.metrics dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}

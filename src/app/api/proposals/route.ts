@@ -3,6 +3,7 @@ import { getDb, schema } from "@/db";
 import { authenticateAgent } from "@/lib/api-auth";
 import { apiError, readJson } from "@/lib/http";
 import { createProposalSchema, proposalToApi } from "@/lib/proposals";
+import { deliverSoon } from "@/lib/webhooks";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export async function POST(req: Request) {
   const auth = await authenticateAgent(req);
   if (!auth.ok) return auth.response;
   const { agent } = auth;
+  deliverSoon();
 
   const json = await readJson(req);
   if (!json.ok) return json.response;
@@ -48,7 +50,7 @@ export async function POST(req: Request) {
     })
     .returning();
 
-  return NextResponse.json(proposalToApi(proposal, agent.name, null), {
+  return NextResponse.json(proposalToApi({ proposal, agentName: agent.name, decision: null, outcome: null, latestMetrics: null }), {
     status: 201,
     headers: { Location: `/api/proposals/${proposal.id}` },
   });
