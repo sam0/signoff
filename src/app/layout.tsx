@@ -11,7 +11,7 @@ const sans = Google_Sans({ subsets: ["latin"], variable: "--font-sans", display:
 
 export const metadata: Metadata = {
   title: "Signoff",
-  description: "The decision loop for AI agents: listen, decide, approve, post, measure, learn.",
+  description: "The approval inbox for AI agents. Your AI agent posts only what you approve, and learns what works.",
   appleWebApp: { capable: true, title: "Signoff", statusBarStyle: "default" },
 };
 
