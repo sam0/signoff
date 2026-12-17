@@ -68,7 +68,7 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] Outcome and metrics endpoints, and actual vs predicted on the proposal page
 - [x] GooglyIQ agent wired end to end (lives in the GooglyIQ repo; guide in [docs/agents.md](docs/agents.md))
 - [x] History: every decision with its result, searchable, filter by approved, rejected, expired
-- [x] Stats: follower count and goal, a 30-day chart, posting rate, follows per 1K views, share and save rate, prediction hit rate, time to decide, and what's working by format and by signal tag
+- [x] Stats, one column: followers chart and goal, tips, four key numbers (more folded away), what's working by format (and by topic), top posts, and your decisions in one line. Date range: 7, 30, 90 days or all time
 - [x] Pulse: the agent's daily pulse (what's happening) and weekly readout (what it learned), with today's pulse on Home
 - [x] Expiry: pending proposals past `expires_at` flip to `expired` whenever Home or History loads
 - [x] Backfill: `POST /api/import` brings in posts from before Signoff so Stats covers the whole history
