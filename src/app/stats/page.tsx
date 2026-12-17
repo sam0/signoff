@@ -12,6 +12,7 @@ import {
 } from "@/lib/labels";
 import { formatNumber, timeAgo } from "@/lib/format";
 import { FollowerChart } from "./FollowerChart";
+import { recommendations } from "@/lib/advice";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,12 @@ export default async function StatsPage({
   await expireStale();
   const { range } = await searchParams;
   const current = RANGE_LABELS.find((r) => r.key === range) ?? RANGE_LABELS[1];
-  const s = await getStats(current.days);
+  const [s, all] = await Promise.all([
+    getStats(current.days),
+    current.days === null ? null : getStats(null),
+  ]);
+  // Tips always use the full history, whatever range is picked.
+  const tips = recommendations(all ?? s);
   const f = s.followers;
   const progress = f.latest !== null ? Math.min(1, f.latest / f.goal) : 0;
   const t = s.totals;
@@ -122,6 +128,40 @@ export default async function StatsPage({
           />
         )}
       </section>
+
+      {tips.length > 0 && (
+        <section id="tips" aria-labelledby="tips-title">
+          <h2 className="section-title" id="tips-title">
+            Tips
+          </h2>
+          <ol className="recos">
+            {tips.map((r, n) => (
+              <li key={r.id} className="card reco">
+                <div className="reco-head">
+                  <span className="reco-num" aria-hidden>
+                    {n + 1}
+                  </span>
+                  <h3>{r.title}</h3>
+                </div>
+                <dl className="reco-body">
+                  <div>
+                    <dt>Why</dt>
+                    <dd>{r.why}</dd>
+                  </div>
+                  <div>
+                    <dt>Why now</dt>
+                    <dd>{r.whyNow}</dd>
+                  </div>
+                  <div className="reco-goal">
+                    <dt>For the goal</dt>
+                    <dd>{r.forGoal}</dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <h2 className="section-title">Performance</h2>
       <div className="tiles">

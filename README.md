@@ -35,9 +35,9 @@ When the results come in, Signoff compares them with the prediction. Over time t
 
 Signoff never posts anything itself, and it doesn't call an LLM. It routes decisions and keeps the record. Agents do the work.
 
-<img src="docs/screenshots/desktop-inbox.png" alt="Home on desktop: followers vs goal, recommendations, ideas waiting, what's working" width="100%">
+<img src="docs/screenshots/desktop-inbox.png" alt="Home on desktop: followers vs goal, ideas waiting for your OK, top tip" width="100%">
 
-<img src="docs/screenshots/desktop-stats.png" alt="Stats on desktop: followers chart, performance tiles, what's working by format and signal" width="100%">
+<img src="docs/screenshots/desktop-stats.png" alt="Stats on desktop: followers chart, tips, performance tiles, what's working by format and signal" width="100%">
 
 <p>
   <img src="docs/screenshots/inbox.png" alt="Home on a phone" width="240">
@@ -58,7 +58,8 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] A curl script that sends a fake GooglyIQ proposal
 - [x] Render Blueprint (`render.yaml`) for free-tier hosting, with Neon for Postgres
 - [x] GitHub sign-in for one allowed account
-- [x] Home: followers vs the goal with a projected date, "Do this next" (up to 3 recommendations, each with why, why now and what it's worth in followers), ideas waiting for your OK with their expected followers, and what's working
+- [x] Home, one column: followers vs the goal with a projected date, ideas waiting for your OK (with expected followers), the top tip, a folded backlog, and today's pulse in one line
+- [x] Tips on Stats: up to 3 recommendations, each with why, why now and what it's worth in followers
 - [x] Recommendations are plain rules over the Instagram numbers the agent reports (format, topic, posting time, missed days, prediction accuracy). They rank on follows per post when Instagram gives them, otherwise on views, converted to followers with the account's own views-to-followers rate. No AI; each one shows its math
 - [x] Detail view with preview, why now, evidence, prediction
 - [x] Approve right from Home (5 seconds to undo), or open an idea to edit then approve, or reject with a note

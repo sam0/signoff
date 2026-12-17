@@ -28,7 +28,7 @@ export function QuickApprove({ id }: { id: string }) {
       {state === "idle" && (
         <button
           type="button"
-          className="btn btn-approve btn-sm"
+          className="btn btn-tonal btn-sm"
           onClick={() => {
             setLeft(UNDO_SECONDS);
             setState("waiting");

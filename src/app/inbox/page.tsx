@@ -5,9 +5,7 @@ import { excerpt, expiryLabel, formatNumber, isExpired, timeAgo } from "@/lib/fo
 import { typeLabel } from "@/lib/labels";
 import { deliverSoon } from "@/lib/webhooks";
 import { getStats } from "@/lib/stats";
-import { expectedFollows, learnings, pace, recommendations, shortDate } from "@/lib/advice";
-import { PulseCard } from "@/components/PulseCard";
-import { Sparkline } from "@/components/Sparkline";
+import { expectedFollows, pace, recommendations, shortDate } from "@/lib/advice";
 import { BacklogList, InboxList, type InboxItem } from "./InboxList";
 
 export const dynamic = "force-dynamic";
@@ -52,7 +50,6 @@ export default async function HomePage({
     predictionValue: x.predictionValue,
   }));
   const recos = recommendations(stats, nowDate);
-  const learned = learnings(stats, nowDate);
 
   const all: (InboxItem & { saved: boolean })[] = rows.map(({ proposal: x, agentName }, i) => ({
     saved: x.savedAt !== null,
@@ -73,206 +70,117 @@ export default async function HomePage({
   // Expiring first, then newest.
   items.sort((a, b) => Number(b.expiringSoon && !b.expired) - Number(a.expiringSoon && !a.expired));
 
-  const live = items.filter((i) => !i.expired);
-  const soon = live.filter((i) => i.expiringSoon).length;
-  const totalGain = Math.round(live.reduce((sum, i) => sum + (i.gain ?? 0), 0));
   const name = (session.name ?? session.login).split(" ")[0];
   const message = doneMessage(q);
   const count = items.length;
   const progress = f.latest !== null ? Math.min(1, f.latest / f.goal) : 0;
 
+  const tip = recos[0] ?? null;
+  const updated = stats.syncedAt ? timeAgo(stats.syncedAt, now) : null;
+
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>
-            {greeting()}, {name}
-          </h1>
-          <p className="lede">
-            {count === 0
-              ? "Nothing to approve. Here's how the account is doing."
-              : `${count} ${count === 1 ? "idea needs" : "ideas need"} your OK${totalGain >= 1 ? `, worth about +${totalGain} followers` : ""}.`}
-          </p>
-        </div>
-      </div>
+    <div className="home">
+      <h1 className="home-title">
+        {greeting()}, {name}
+      </h1>
 
       {message && <p className="notice notice-ok">{message}</p>}
 
-      {/* The goal, in one glance */}
-      <Link href="/stats" className="card goal-card">
+      {/* 1. Where you are */}
+      <Link href="/stats" className="card glance" aria-label="Followers and goal. Open stats">
         {f.latest !== null ? (
           <>
-            <div className="goal-left">
-              <span className="label">Instagram followers{f.agent ? ` · ${f.agent}` : ""}</span>
-              <div className="goal-number">
-                <span className="num">{formatNumber(f.latest)}</span>
-                {f.change7d !== null && (
-                  <span className={`delta ${f.change7d >= 0 ? "delta-up" : "delta-down"}`}>
-                    {f.change7d >= 0 ? "▲" : "▼"} {formatNumber(Math.abs(f.change7d))} this week
-                  </span>
-                )}
-              </div>
-              <div
-                className="goal-track"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={f.goal}
-                aria-valuenow={f.latest}
-                aria-label="Progress to follower goal"
-              >
-                <div className="goal-fill" style={{ width: `${progress * 100}%` }} />
-              </div>
-              <div className="goal-pace">
-                {p.reached ? (
-                  <b>Goal reached. Time to set the next one.</b>
-                ) : p.goalDate ? (
-                  <>
-                    <b>{formatNumber(f.goal - f.latest)} to go.</b> At {Math.round(p.perDay! * 7)} a week you hit{" "}
-                    {formatNumber(f.goal)} around <b>{shortDate(p.goalDate)}</b>.
-                  </>
-                ) : p.perDay !== null ? (
-                  <>
-                    <b>Not growing right now.</b> {formatNumber(f.goal - f.latest)} to go to {formatNumber(f.goal)}.
-                  </>
-                ) : (
-                  <>
-                    {Math.round(progress * 100)}% of {formatNumber(f.goal)}. Pace shows after a few days of counts.
-                  </>
-                )}
-              </div>
+            <div className="glance-top">
+              <span>
+                <span className="glance-num">{formatNumber(f.latest)}</span>
+                <span className="glance-unit">followers</span>
+              </span>
+              {f.change7d !== null && (
+                <span className={`glance-delta ${f.change7d >= 0 ? "up" : "down"}`}>
+                  {f.change7d >= 0 ? "+" : "−"}
+                  {formatNumber(Math.abs(f.change7d))} this week
+                </span>
+              )}
             </div>
-            <div className="goal-right">
-              <Sparkline
-                values={f.series.filter((s) => now - s.at.getTime() <= 30 * 86_400_000).map((s) => s.followers)}
-                label={`Followers over the last 30 days, now ${f.latest}`}
-                dot={false}
-              />
-              <span className="muted small">Last 30 days</span>
+            <div
+              className="goal-track"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={f.goal}
+              aria-valuenow={f.latest}
+              aria-label={`${formatNumber(f.latest)} of ${formatNumber(f.goal)} followers`}
+            >
+              <div className="goal-fill" style={{ width: `${Math.max(progress * 100, 1)}%` }} />
             </div>
+            <p className="glance-pace">
+              {p.reached
+                ? "Goal reached."
+                : p.goalDate
+                  ? `On pace for ${formatNumber(f.goal)} by ${shortDate(p.goalDate)}`
+                  : `${formatNumber(f.goal - f.latest)} to go to ${formatNumber(f.goal)}`}
+              {updated && <span className="glance-updated"> · updated {updated}</span>}
+            </p>
           </>
         ) : (
-          <div className="goal-left">
-            <span className="label">Instagram followers</span>
-            <p className="muted">
-              Follower counts show up once the agent sends them. Ask it to post to <code>/api/account-stats</code>{" "}
-              daily.
-            </p>
-          </div>
+          <p className="glance-pace">Follower counts show up here once the agent sends them.</p>
         )}
-        <div className="goal-foot">
-          <span className="sync">
-            <span className={`sync-dot${stats.syncedAt && now - stats.syncedAt.getTime() < 36 * 3_600_000 ? " fresh" : ""}`} aria-hidden />
-            {stats.syncedAt ? `Instagram numbers updated ${timeAgo(stats.syncedAt, now)}` : "No Instagram numbers yet"}
-          </span>
-          <span className="link">See all stats</span>
-        </div>
       </Link>
 
-      <div className="home-grid">
-        <div className="home-main">
-          {recos.length > 0 && (
-            <section aria-labelledby="next-title">
-              <h2 className="section-title" id="next-title">
-                Do this next
-              </h2>
-              <ol className="recos">
-                {recos.map((r, i) => (
-                  <li key={r.id} className="card reco">
-                    <div className="reco-head">
-                      <span className="reco-num" aria-hidden>
-                        {i + 1}
-                      </span>
-                      <h3>{r.title}</h3>
-                    </div>
-                    <dl className="reco-body">
-                      <div>
-                        <dt>Why</dt>
-                        <dd>{r.why}</dd>
-                      </div>
-                      <div>
-                        <dt>Why now</dt>
-                        <dd>{r.whyNow}</dd>
-                      </div>
-                      <div className="reco-goal">
-                        <dt>For the goal</dt>
-                        <dd>{r.forGoal}</dd>
-                      </div>
-                    </dl>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+      {/* 2. What needs you */}
+      <section aria-labelledby="ok-title">
+        <h2 className="home-h2" id="ok-title">
+          Needs your OK {count > 0 && <span className="count">{count}</span>}
+        </h2>
+        {count === 0 ? (
+          <p className="home-empty">All caught up. New ideas from your agent land here.</p>
+        ) : (
+          <InboxList items={items} />
+        )}
+      </section>
 
-          <section id="decisions" aria-labelledby="ok-title">
-            <h2 className="section-title" id="ok-title">
-              <span>
-                Needs your OK {count > 0 && <span className="count">{count}</span>}
-              </span>
-              <Link href="/history">History</Link>
-            </h2>
-            {soon > 0 && (
-              <p className="section-note">
-                <b>{soon === 1 ? "1 expires" : `${soon} expire`} within a day.</b> Unapproved ideas never get posted.
-              </p>
+      {/* 3. The one thing to change */}
+      {tip && (
+        <section aria-labelledby="tip-title">
+          <h2 className="home-h2" id="tip-title">
+            Top tip
+            {recos.length > 1 && (
+              <Link href="/stats#tips" className="home-more">
+                {recos.length - 1} more
+              </Link>
             )}
-            {count === 0 ? (
-              <div className="card empty">
-                <strong>All caught up</strong>
-                New ideas from your agent land here, each with why, why now and what it should bring.
-              </div>
-            ) : (
-              <InboxList items={items} />
-            )}
-          </section>
+          </h2>
+          <div className="card tip">
+            <h3>{tip.title}</h3>
+            <p>
+              {tip.why} {tip.whyNow}
+            </p>
+            {tip.impact && <p className="tip-impact">About {tip.impact}</p>}
+          </div>
+        </section>
+      )}
 
-          {backlog.length > 0 && (
-            <section id="backlog" aria-labelledby="backlog-title">
-              <h2 className="section-title" id="backlog-title">
-                <span>
-                  Backlog <span className="count">{backlog.length}</span>
-                </span>
-              </h2>
-              <p className="section-note">Ideas you saved for later. They still expire when the agent said they would.</p>
-              <BacklogList items={backlog} />
-            </section>
-          )}
-        </div>
+      {/* 4. Parked ideas, folded away */}
+      {backlog.length > 0 && (
+        <details className="fold">
+          <summary>
+            Backlog <span className="count">{backlog.length}</span>
+            <span className="fold-hint">Ideas you saved for later</span>
+          </summary>
+          <BacklogList items={backlog} />
+        </details>
+      )}
 
-        <aside className="home-side">
-          {learned.length > 0 && (
-            <section aria-labelledby="learned-title">
-              <h2 className="section-title" id="learned-title">
-                What&apos;s working <Link href="/stats">Stats</Link>
-              </h2>
-              <ul className="card list learned">
-                {learned.map((l) => (
-                  <li key={l.label}>
-                    <Link href={l.href ?? "/stats"} className="row">
-                      <div className="row-main">
-                        <div className="row-sub">{l.label}</div>
-                        <div className="row-title">{l.value}</div>
-                        <div className="row-sub">{l.detail}</div>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {pulse && (
-            <section>
-              <h2 className="section-title">From the agent</h2>
-              <PulseCard
-                title={pulse.signal.title}
-                body={pulse.signal.body}
-                agent={pulse.agentName}
-                at={pulse.signal.createdAt}
-              />
-            </section>
-          )}
-        </aside>
-      </div>
-    </>
+      {pulse && (
+        <Link href="/pulse" className="pulse-line">
+          <span className="live-dot" aria-hidden />
+          <span className="pulse-line-text">
+            <b>Today&apos;s pulse</b> {pulse.signal.title ?? excerpt(pulse.signal.body, 80)}
+          </span>
+          <span className="pulse-line-go" aria-hidden>
+            ›
+          </span>
+        </Link>
+      )}
+    </div>
   );
 }

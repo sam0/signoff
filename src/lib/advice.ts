@@ -23,10 +23,9 @@ export type Reco = {
   why: string;
   whyNow: string;
   forGoal: string;
-  gainPerWeek: number; // estimated extra followers per week, for ranking
+  gainPerWeek: number; // estimated gain per week in yardstick units, for ranking
+  impact?: string | null; // short form for Home, e.g. "+9 followers a week"
 };
-
-export type Learning = { label: string; value: string; detail: string; href?: string };
 
 export type PendingLite = {
   format: string | null;
@@ -314,57 +313,15 @@ export function recommendations(stats: Stats, now = new Date()): Reco[] {
     });
   }
 
-  return recos.sort((a, b) => b.gainPerWeek - a.gainPerWeek).slice(0, 3);
+  return recos
+    .sort((a, b) => b.gainPerWeek - a.gainPerWeek)
+    .slice(0, 3)
+    .map((r) => ({ ...r, impact: impactLabel(r.gainPerWeek, y) }));
 }
 
-export function learnings(stats: Stats, now = new Date()): Learning[] {
-  const y = yardstick(stats);
-  const out: Learning[] = [];
-  const week = stats.posts.filter((p) => now.getTime() - p.postedAt.getTime() <= 7 * DAY && y.post(p) !== null);
-  const top = [...week].sort((a, b) => y.post(b)! - y.post(a)!)[0];
-  if (top) {
-    out.push({
-      label: "Best post this week",
-      value: y.metric === "follows" ? `+${top.follows} followers` : `${compactNumber(top.views)} views`,
-      detail: top.title,
-      href: `/proposals/${top.id}`,
-    });
-  }
-  const best = judged(stats.byFormat, y)[0];
-  if (best) {
-    out.push({
-      label: "Best format",
-      value: formatName(best.key),
-      detail: `${y.fmt(y.row(best)!)} ${y.unit} per post over ${best.posts} posts`,
-      href: "/stats",
-    });
-  }
-  const sig = judged(stats.bySignal, y)[0];
-  if (sig) {
-    out.push({
-      label: "Best topic",
-      value: `#${sig.key}`,
-      detail: `${y.fmt(y.row(sig)!)} ${y.unit} per post over ${sig.posts} posts`,
-      href: "/stats",
-    });
-  }
-  const rate = followersPerView(stats);
-  if (y.metric === "views" && rate !== null) {
-    out.push({
-      label: "Views to followers",
-      value: `~${(rate * 10000).toFixed(rate * 10000 >= 10 ? 0 : 1)} per 10K views`,
-      detail: "New followers per 10,000 views, across the account",
-      href: "/stats",
-    });
-  }
-  const pr = stats.predictions;
-  if (pr.scored > 0) {
-    out.push({
-      label: "Agent's hit rate",
-      value: `${pr.hits} of ${pr.scored}`,
-      detail: "posts beat the agent's prediction",
-      href: "/stats",
-    });
-  }
-  return out;
+function impactLabel(perWeek: number, y: Yard): string | null {
+  if (perWeek <= 0) return null;
+  if (y.metric === "follows") return perWeek >= 1 ? `+${round(perWeek)} followers a week` : null;
+  const f = y.toFollowers?.(perWeek);
+  return f !== undefined && f >= 1 ? `+${round(f)} followers a week` : `+${y.fmt(perWeek)} views a week`;
 }
