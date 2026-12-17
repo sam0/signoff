@@ -34,11 +34,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <BrandMark />
             <span>Signoff</span>
           </Link>
-          {!session && (
-            <a href="/api/auth/github" className="btn btn-secondary account">
-              Sign in
-            </a>
-          )}
           {session && (
             <details className="account menu">
               <summary className="avatar" aria-label="Account">

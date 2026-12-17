@@ -1572,42 +1572,17 @@ a.glance {
 }
 
 /* ---------- Landing ---------- */
+/* One message, one button, one example. Lots of air. */
 
 .landing {
-  max-width: 1120px;
+  min-height: calc(100dvh - var(--appbar));
+  max-width: 640px;
   margin: 0 auto;
-  padding: 48px 0 16px;
-}
-.hero {
-  text-align: center;
-  max-width: 760px;
-  margin: 0 auto;
-}
-.hero h1 {
-  font-size: clamp(40px, 7vw, 72px);
-  line-height: 1.08;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  margin: 0 0 20px;
-}
-.gradient-text {
-  background: linear-gradient(90deg, #4285f4, #9b72cb 55%, #d96570);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.hero-sub {
-  font-size: clamp(17px, 2.2vw, 20px);
-  line-height: 1.5;
-  color: var(--text-2);
-  margin: 0 auto 32px;
-  max-width: 34em;
-}
-.hero-actions {
+  padding: 0 24px;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 .btn-lg {
   min-height: 52px;
@@ -1615,194 +1590,91 @@ a.glance {
   border-radius: 26px;
   font-size: 16px;
 }
-.shot {
-  margin: 64px auto 0;
-  max-width: 1040px;
+.hero {
+  padding-top: clamp(56px, 12vh, 128px);
 }
-.shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 20px;
-  border: 1px solid var(--outline);
-  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.1), 0 24px 48px -12px rgba(60, 64, 67, 0.25);
-}
-.shot figcaption {
-  margin-top: 10px;
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--text-3);
-}
-
-.how {
-  margin: 96px auto 0;
-  text-align: center;
-}
-.how h2 {
-  font-size: clamp(28px, 4vw, 40px);
+.hero h1 {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 64px);
+  line-height: 1.08;
   font-weight: 400;
-  letter-spacing: -0.01em;
-  margin: 0 0 8px;
+  letter-spacing: -1px;
 }
-.how-sub {
-  font-size: 17px;
-  color: var(--text-2);
-  margin: 0 0 48px;
+.hero-accent {
+  color: var(--primary);
 }
-.loop-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  position: relative;
-}
-.loop-steps::before {
-  content: "";
-  position: absolute;
-  top: 28px;
-  left: 12.5%;
-  right: 12.5%;
-  height: 2px;
-  background: var(--outline);
-}
-.loop-steps li {
-  position: relative;
-  padding: 0 8px;
-}
-.loop-icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 16px;
-  border-radius: 50%;
-  color: var(--c);
-  background: color-mix(in srgb, var(--c) 12%, #fff);
-  box-shadow: 0 0 0 8px var(--bg);
-}
-.loop-icon svg {
-  width: 26px;
-  height: 26px;
-}
-.loop-steps h3 {
+.hero-sub {
+  margin: 20px auto 0;
+  max-width: 460px;
   font-size: 18px;
-  font-weight: 500;
-  margin: 0 0 6px;
-}
-.loop-steps p {
-  margin: 0;
+  line-height: 1.5;
   color: var(--text-2);
-  font-size: 15px;
 }
-.loop-back {
-  position: relative;
-  margin-top: 16px;
+.hero .notice {
+  margin: 20px auto 0;
+  max-width: 460px;
 }
-.loop-back svg {
-  display: block;
-  width: 100%;
-  height: 40px;
-  overflow: visible;
-}
-.loop-back path {
-  fill: none;
-  stroke: var(--outline-strong);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.loop-back span {
-  position: absolute;
-  left: 50%;
-  bottom: -4px;
-  transform: translateX(-50%);
-  padding: 0 12px;
-  background: var(--bg);
-  font-size: 13px;
-  color: var(--text-3);
-}
-@media (max-width: 760px) {
-  .landing {
-    padding-top: 24px;
-  }
-  .shot {
-    margin-top: 40px;
-  }
-  .shot img {
-    border-radius: 12px;
-  }
-  .how {
-    margin-top: 64px;
-    text-align: left;
-  }
-  .how h2,
-  .how-sub {
-    text-align: center;
-  }
-  .loop-steps {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-  .loop-steps::before {
-    top: 28px;
-    bottom: 28px;
-    left: 28px;
-    right: auto;
-    width: 2px;
-    height: auto;
-  }
-  .loop-steps li {
-    display: grid;
-    grid-template-columns: 56px 1fr;
-    column-gap: 16px;
-    padding: 0;
-  }
-  .loop-icon {
-    grid-row: span 2;
-    margin: 0;
-  }
-  .loop-steps h3 {
-    margin-top: 4px;
-  }
-  .loop-back {
-    display: none;
-  }
-  .loop-steps li:last-child p::after {
-    content: " Then back to Learn.";
-    color: var(--text-3);
-  }
-}
-
-.credit {
+.hero-actions {
+  margin-top: 32px;
   display: flex;
+  justify-content: center;
   flex-wrap: wrap;
+  gap: 8px;
+}
+.example {
+  width: 100%;
+  max-width: 520px;
+  margin: 64px 0 0;
+}
+.example-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px 12px;
+  text-align: left;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.12), 0 8px 24px rgba(60, 64, 67, 0.1);
+  border-color: transparent;
+}
+.example-from {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 4px;
+}
+.example-foot {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
-  margin-top: 96px;
-  padding: 24px 0 8px;
-  border-top: 1px solid var(--outline);
+  margin-top: 10px;
+}
+.example-buttons {
+  display: flex;
+  gap: 2px;
+  pointer-events: none;
+}
+.example-foot .idea-meta {
+  white-space: nowrap;
+  color: #137333;
+  font-weight: 500;
+}
+.example figcaption {
+  margin-top: 16px;
   font-size: 14px;
   color: var(--text-3);
 }
-.credit b {
-  color: var(--text);
-  font-weight: 500;
+.credit {
+  margin-top: auto;
+  padding: 64px 0 32px;
+  font-size: 13px;
+  color: var(--text-3);
 }
-.credit nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-}
-.credit nav a {
+.credit a {
   color: var(--text-2);
   text-decoration: none;
 }
-.credit nav a:hover {
+.credit a:hover {
   color: var(--primary);
   text-decoration: underline;
 }
