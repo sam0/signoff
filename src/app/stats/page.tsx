@@ -45,13 +45,15 @@ export default async function StatsPage({
   const span =
     current.days === null ? "all time" : `the last ${current.days} days`;
 
+  const d = s.decisions;
+  const top = [...s.posts]
+    .sort((a, b) => (b.follows ?? -1) - (a.follows ?? -1) || (b.views ?? -1) - (a.views ?? -1))
+    .slice(0, 5);
+
   return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1>Stats</h1>
-          <p className="lede">What&apos;s working, over {span}.</p>
-        </div>
+    <div className="stats">
+      <div className="stats-head">
+        <h1>Stats</h1>
         <nav className="segmented" aria-label="Date range">
           {RANGE_LABELS.map((r) => (
             <Link
@@ -66,251 +68,131 @@ export default async function StatsPage({
         </nav>
       </div>
 
+      {/* Followers */}
       <section className="card followers">
-        <div className="followers-head">
-          <div>
-            <div className="label">
-              Followers{f.agent ? ` · ${f.agent}` : ""}
-            </div>
-            {f.latest !== null ? (
-              <div className="followers-row">
-                <span className="big-number">{formatNumber(f.latest)}</span>
-                {f.change7d !== null && (
-                  <span
-                    className={`delta ${f.change7d >= 0 ? "delta-up" : "delta-down"}`}
-                  >
-                    {f.change7d >= 0 ? "▲" : "▼"}{" "}
-                    {formatNumber(Math.abs(f.change7d))} this week
-                  </span>
-                )}
-              </div>
-            ) : (
-              <p className="muted">
-                No follower counts yet. The agent sends them with{" "}
-                <code>POST /api/account-stats</code>, once a day.
-              </p>
-            )}
+        {f.latest !== null ? (
+          <div className="glance-top">
+            <span>
+              <span className="glance-num">{formatNumber(f.latest)}</span>
+              <span className="glance-unit">followers</span>
+            </span>
+            <span className="followers-meta">
+              {f.change7d !== null && (
+                <span className={`glance-delta ${f.change7d >= 0 ? "up" : "down"}`}>
+                  {f.change7d >= 0 ? "+" : "−"}
+                  {formatNumber(Math.abs(f.change7d))} this week
+                </span>
+              )}
+              <span className="muted small">
+                {Math.round(progress * 100)}% of {formatNumber(f.goal)}
+              </span>
+            </span>
           </div>
-          {f.latest !== null && (
-            <div className="goal">
-              <div className="goal-labels">
-                <span>
-                  <b>{Math.round(progress * 100)}%</b> of {formatNumber(f.goal)}{" "}
-                  goal
-                </span>
-                <span>
-                  {f.latest >= f.goal
-                    ? "Goal reached"
-                    : `${formatNumber(f.goal - f.latest)} to go`}
-                </span>
-              </div>
-              <div
-                className="goal-track"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={f.goal}
-                aria-valuenow={f.latest}
-              >
-                <div
-                  className="goal-fill"
-                  style={{ width: `${Math.max(progress * 100, 1.5)}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-        {f.series.length > 1 && (
-          <FollowerChart
-            points={f.series.map((p) => ({
-              t: p.at.getTime(),
-              v: p.followers,
-            }))}
-          />
+        ) : (
+          <p className="muted">
+            No follower counts yet. The agent sends them with <code>POST /api/account-stats</code>, once a day.
+          </p>
         )}
+        {f.series.length > 1 && <FollowerChart points={f.series.map((x) => ({ t: x.at.getTime(), v: x.followers }))} />}
       </section>
 
+      {/* Tips */}
       {tips.length > 0 && (
         <section id="tips" aria-labelledby="tips-title">
-          <h2 className="section-title" id="tips-title">
+          <h2 className="home-h2" id="tips-title">
             Tips
           </h2>
-          <ol className="recos">
-            {tips.map((r, n) => (
-              <li key={r.id} className="card reco">
-                <div className="reco-head">
-                  <span className="reco-num" aria-hidden>
-                    {n + 1}
-                  </span>
-                  <h3>{r.title}</h3>
-                </div>
-                <dl className="reco-body">
-                  <div>
-                    <dt>Why</dt>
-                    <dd>{r.why}</dd>
-                  </div>
-                  <div>
-                    <dt>Why now</dt>
-                    <dd>{r.whyNow}</dd>
-                  </div>
-                  <div className="reco-goal">
-                    <dt>For the goal</dt>
-                    <dd>{r.forGoal}</dd>
-                  </div>
-                </dl>
+          <ol className="card list tips">
+            {tips.map((r) => (
+              <li key={r.id} className="tip-row">
+                <h3>{r.title}</h3>
+                <p>
+                  {r.why} {r.whyNow}
+                </p>
+                <p className="tip-impact">{r.forGoal}</p>
               </li>
             ))}
           </ol>
         </section>
       )}
 
-      <h2 className="section-title">Performance</h2>
-      <div className="tiles">
-        <Tile
-          label="Posts"
-          value={String(t.posts)}
-          hint={`${s.missedDays.missed} of last ${s.missedDays.of} days missed`}
-        />
-        <Tile
-          label="Avg views"
-          value={compactNumber(
-            t.avgViews === null ? null : Math.round(t.avgViews),
-          )}
-        />
-        <Tile
-          label="Follows per 1K views"
-          value={fixed(t.followsPer1k)}
-          hint="How well views turn into fans"
-        />
-        <Tile
-          label="Avg watch time"
-          value={
-            t.avgWatchSeconds === null
-              ? "–"
-              : `${t.avgWatchSeconds.toFixed(1)}s`
-          }
-        />
-        <Tile
-          label="Share rate"
-          value={pct(t.shareRate, 1)}
-          hint="Shares ÷ views"
-        />
-        <Tile
-          label="Save rate"
-          value={pct(t.saveRate, 1)}
-          hint="Saves ÷ views"
-        />
-        <Tile
-          label="Zero-comment posts"
-          value={pct(t.zeroCommentRate)}
-          hint="Lower is better"
-        />
-        <Tile
-          label="Predictions hit"
-          value={pr.scored ? `${pr.hits}/${pr.scored}` : "–"}
-          hint={
-            pr.waiting
-              ? `${pr.waiting} still settling (72h)`
-              : pr.medianRatio !== null
-                ? `Typical: ${Math.round(pr.medianRatio * 100)}% of target`
-                : undefined
-          }
-        />
-      </div>
-
-      <div className="two-col">
-        <section>
-          <h2 className="section-title">What&apos;s working: formats</h2>
-          <GroupTable
-            rows={s.byFormat}
-            label={(k) => typeLabel(k)}
-            empty="Formats show up once posts have results."
+      {/* Key numbers */}
+      <section aria-labelledby="numbers-title">
+        <h2 className="home-h2" id="numbers-title">
+          Over {span}
+        </h2>
+        <div className="tiles">
+          <Tile label="Posts" value={String(t.posts)} hint={`${s.missedDays.missed} of last ${s.missedDays.of} days missed`} />
+          <Tile label="Avg views" value={compactNumber(t.avgViews === null ? null : Math.round(t.avgViews))} />
+          <Tile label="Share rate" value={pct(t.shareRate, 1)} hint="Shares per view" />
+          <Tile
+            label="Predictions hit"
+            value={pr.scored ? `${pr.hits}/${pr.scored}` : "–"}
+            hint={pr.waiting ? `${pr.waiting} still settling` : undefined}
           />
-        </section>
-        <section>
-          <h2 className="section-title">What&apos;s working: signals</h2>
-          <GroupTable
-            rows={s.bySignal}
-            label={(k) => `#${k}`}
-            empty="Signals show up once posts with signal tags have results."
-            mono
-          />
-        </section>
-      </div>
-
-      <div className="two-col">
-        <section>
-          <h2 className="section-title">Top posts</h2>
-          {s.posts.length === 0 ? (
-            <div className="card empty">
-              <strong>No posts yet</strong>
-              Results appear here once the agent reports them.
-            </div>
-          ) : (
-            <ul className="card list">
-              {[...s.posts]
-                .sort(
-                  (a, b) =>
-                    (b.follows ?? -1) - (a.follows ?? -1) ||
-                    (b.views ?? -1) - (a.views ?? -1),
-                )
-                .slice(0, 5)
-                .map((p, i) => (
-                  <li key={p.id}>
-                    <Link href={`/proposals/${p.id}`} className="row">
-                      <span className="rank">{i + 1}</span>
-                      <div className="row-main">
-                        <div className="row-title">{p.title}</div>
-                        <div className="row-sub">
-                          <span>{typeLabel(p.format ?? p.actionType)}</span>
-                          <span>· {timeAgo(p.postedAt)}</span>
-                          {p.prediction?.scored && (
-                            <span className={p.prediction.hit ? "hit" : "miss"}>
-                              · {p.prediction.hit ? "Hit" : "Missed"} prediction
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="row-side">
-                        <div className="row-num">{compactNumber(p.views)}</div>
-                        <div className="muted small">
-                          {p.follows !== null
-                            ? `+${p.follows} follows`
-                            : "views"}
-                        </div>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </section>
-        <section>
-          <h2 className="section-title">Decisions</h2>
-          <div className="tiles tiles-2">
-            <Tile
-              label="Time to decide"
-              value={duration(s.decisions.medianMinutesToDecide)}
-              hint="Median, proposal to decision"
-            />
-            <Tile
-              label="Approved"
-              value={String(s.decisions.approved)}
-              hint={
-                s.decisions.edited
-                  ? `${s.decisions.edited} with edits`
-                  : undefined
-              }
-            />
-            <Tile label="Rejected" value={String(s.decisions.rejected)} />
-            <Tile
-              label="Expired"
-              value={String(s.decisions.expired)}
-              hint="Nobody decided in time"
-            />
+        </div>
+        <details className="fold more-numbers">
+          <summary>More numbers</summary>
+          <div className="tiles">
+            <Tile label="Follows per 1K views" value={fixed(t.followsPer1k)} />
+            <Tile label="Avg watch time" value={t.avgWatchSeconds === null ? "–" : `${t.avgWatchSeconds.toFixed(1)}s`} />
+            <Tile label="Save rate" value={pct(t.saveRate, 1)} />
+            <Tile label="No-comment posts" value={pct(t.zeroCommentRate)} hint="Lower is better" />
           </div>
-        </section>
-      </div>
-    </>
+        </details>
+      </section>
+
+      {/* What's working */}
+      <section aria-labelledby="working-title">
+        <h2 className="home-h2" id="working-title">
+          What&apos;s working
+        </h2>
+        <GroupTable rows={s.byFormat} label={(k) => typeLabel(k)} empty="Formats show up once posts have results." />
+        {s.bySignal.length > 0 && (
+          <details className="fold">
+            <summary>By topic</summary>
+            <GroupTable rows={s.bySignal} label={(k) => `#${k}`} empty="" mono />
+          </details>
+        )}
+      </section>
+
+      {/* Top posts */}
+      <section aria-labelledby="top-title">
+        <h2 className="home-h2" id="top-title">
+          Top posts
+        </h2>
+        {top.length === 0 ? (
+          <p className="home-empty">Results appear here once the agent reports them.</p>
+        ) : (
+          <ul className="card list">
+            {top.map((p, i) => (
+              <li key={p.id}>
+                <Link href={`/proposals/${p.id}`} className="row">
+                  <span className="rank">{i + 1}</span>
+                  <div className="row-main">
+                    <div className="row-title">{p.title}</div>
+                    <div className="row-sub">
+                      {typeLabel(p.format ?? p.actionType)} · {timeAgo(p.postedAt)}
+                    </div>
+                  </div>
+                  <div className="row-side">
+                    <div className="row-num">{compactNumber(p.views)}</div>
+                    <div className="muted small">{p.follows !== null ? `+${p.follows} follows` : "views"}</div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Decisions, in one line */}
+      <p className="decisions-line">
+        <b>Your decisions:</b> {d.approved} approved{d.edited ? ` (${d.edited} edited)` : ""}, {d.rejected} rejected,{" "}
+        {d.expired} expired
+        {d.medianMinutesToDecide !== null && <>, usually within {duration(d.medianMinutesToDecide)}</>}.
+      </p>
+    </div>
   );
 }
 
@@ -344,50 +226,34 @@ function GroupTable({
   mono?: boolean;
 }) {
   if (rows.length === 0) return <div className="card empty">{empty}</div>;
-  const max = Math.max(...rows.map((r) => r.avgFollows ?? 0), 1);
-  const showFollows = rows.some((r) => r.avgFollows !== null);
+  // Bars use follows per post when Instagram reports them, else views.
+  const byFollows = rows.some((r) => r.avgFollows !== null);
+  const val = (r: GroupRow) => (byFollows ? r.avgFollows : r.avgViews) ?? 0;
+  const max = Math.max(...rows.map(val), 1);
   return (
     <div className="card table-card">
       <table className="perf">
         <thead>
           <tr>
-            <th>{mono ? "Signal" : "Format"}</th>
+            <th>{mono ? "Topic" : "Format"}</th>
             <th className="r">Posts</th>
-            <th className="r">Avg views</th>
-            {showFollows && <th className="bar-cell">Avg follows</th>}
+            <th className="bar-cell">{byFollows ? "Follows per post" : "Views per post"}</th>
             <th className="r">Hit</th>
           </tr>
         </thead>
         <tbody>
           {rows.slice(0, 8).map((r) => (
             <tr key={r.key}>
-              <td className={mono ? "mono" : "strong"}>
-                {mono ? label(r.key) : label(r.key) || humanize(r.key)}
-              </td>
+              <td className={mono ? "mono" : "strong"}>{label(r.key) || humanize(r.key)}</td>
               <td className="r">{r.posts}</td>
-              <td className="r">
-                {compactNumber(
-                  r.avgViews === null ? null : Math.round(r.avgViews),
-                )}
-              </td>
-              {showFollows && (
-                <td className="bar-cell">
-                  <div
-                    className="bar"
-                    title={`${fixed(r.avgFollows)} follows per post`}
-                  >
-                    <div className="bar-track">
-                      <div
-                        className="bar-fill"
-                        style={{
-                          width: `${((r.avgFollows ?? 0) / max) * 100}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="bar-value">{fixed(r.avgFollows)}</span>
+              <td className="bar-cell">
+                <div className="bar">
+                  <div className="bar-track">
+                    <div className="bar-fill" style={{ width: `${(val(r) / max) * 100}%` }} />
                   </div>
-                </td>
-              )}
+                  <span className="bar-value">{byFollows ? fixed(r.avgFollows) : compactNumber(Math.round(val(r)))}</span>
+                </div>
+              </td>
               <td className="r">{r.hitRate === null ? "–" : pct(r.hitRate)}</td>
             </tr>
           ))}
