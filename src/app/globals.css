@@ -1572,11 +1572,11 @@ a.glance {
 }
 
 /* ---------- Landing ---------- */
-/* One message, one button, one example. Lots of air. */
+/* Say what it is, show the loop, show one idea. Few words, lots of air. */
 
 .landing {
   min-height: calc(100dvh - var(--appbar));
-  max-width: 640px;
+  max-width: 820px;
   margin: 0 auto;
   padding: 0 24px;
   display: flex;
@@ -1591,7 +1591,17 @@ a.glance {
   font-size: 16px;
 }
 .hero {
-  padding-top: clamp(56px, 12vh, 128px);
+  padding-top: clamp(48px, 10vh, 112px);
+}
+.eyebrow {
+  display: inline-block;
+  margin: 0 0 20px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 14px;
+  font-weight: 500;
 }
 .hero h1 {
   margin: 0;
@@ -1604,10 +1614,8 @@ a.glance {
   color: var(--primary);
 }
 .hero-sub {
-  margin: 20px auto 0;
-  max-width: 460px;
-  font-size: 18px;
-  line-height: 1.5;
+  margin: 18px auto 0;
+  font-size: 20px;
   color: var(--text-2);
 }
 .hero .notice {
@@ -1621,10 +1629,251 @@ a.glance {
   flex-wrap: wrap;
   gap: 8px;
 }
+.landing-h2 {
+  margin: 0 0 28px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.loop {
+  width: 100%;
+  margin-top: 96px;
+}
+
+/* Phones: a vertical list with a line down the left */
+.ring-track,
+.ring-center {
+  display: none;
+}
+.ring-steps {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 340px;
+  text-align: left;
+  position: relative;
+}
+.ring-steps::before {
+  content: "";
+  position: absolute;
+  left: 23px;
+  top: 24px;
+  bottom: 24px;
+  width: 2px;
+  background: var(--outline);
+}
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+}
+.step-dot {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 2px solid var(--outline);
+  color: var(--text-2);
+}
+.step-dot svg {
+  width: 22px;
+  height: 22px;
+}
+.step-you .step-dot {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 0 0 6px var(--primary-container);
+}
+.step-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.step-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.step-who {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+.step-you .step-who {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.step-left .step-who {
+  background: var(--green-container);
+  color: var(--on-green-container);
+}
+.step-text {
+  font-size: 14.5px;
+  color: var(--text-2);
+}
+.ring-repeat {
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+/* Wide screens: the same steps on a ring, clockwise */
+@media (min-width: 880px) {
+  .ring {
+    position: relative;
+    width: 720px;
+    height: 520px;
+    margin: 0 auto;
+  }
+  .ring-track {
+    display: block;
+    position: absolute;
+    left: 210px;
+    top: 110px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    border: 2px solid var(--outline);
+  }
+  .ring-arrows {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    overflow: visible;
+    fill: var(--outline-strong);
+    stroke: none;
+  }
+  .ring-runner {
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    animation: ring-spin 9s linear infinite;
+  }
+  .ring-runner::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  .ring-center {
+    display: block;
+    position: absolute;
+    left: 260px;
+    top: 230px;
+    width: 200px;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--text-2);
+  }
+  .ring-steps {
+    position: static;
+    max-width: none;
+  }
+  .ring-steps::before {
+    display: none;
+  }
+  .step {
+    position: absolute;
+    width: 0;
+    height: 0;
+    padding: 0;
+  }
+  .step-top {
+    left: 360px;
+    top: 110px;
+  }
+  .step-right {
+    left: 510px;
+    top: 260px;
+  }
+  .step-bottom {
+    left: 360px;
+    top: 410px;
+  }
+  .step-left {
+    left: 210px;
+    top: 260px;
+  }
+  .step-dot {
+    position: absolute;
+    left: -26px;
+    top: -26px;
+    width: 52px;
+    height: 52px;
+  }
+  .step-copy {
+    position: absolute;
+    width: 190px;
+  }
+  .step-top .step-copy,
+  .step-bottom .step-copy {
+    width: 260px;
+    left: -130px;
+    align-items: center;
+    text-align: center;
+  }
+  .step-top .step-copy {
+    bottom: 40px;
+  }
+  .step-bottom .step-copy {
+    top: 40px;
+  }
+  .step-right .step-copy {
+    left: 42px;
+    top: 0;
+    transform: translateY(-50%);
+  }
+  .step-left .step-copy {
+    right: 42px;
+    top: 0;
+    transform: translateY(-50%);
+    align-items: flex-end;
+    text-align: right;
+  }
+  .step-left .step-name {
+    flex-direction: row-reverse;
+  }
+  .ring-repeat {
+    display: none;
+  }
+}
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-runner {
+    animation: none;
+  }
+}
+
 .example {
   width: 100%;
   max-width: 520px;
-  margin: 64px 0 0;
+  margin-top: 88px;
 }
 .example-card {
   display: flex;
@@ -1632,16 +1881,8 @@ a.glance {
   gap: 4px;
   padding: 18px 20px 12px;
   text-align: left;
-  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.12), 0 8px 24px rgba(60, 64, 67, 0.1);
   border-color: transparent;
-}
-.example-from {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  color: var(--text-3);
-  margin-bottom: 4px;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.12), 0 8px 24px rgba(60, 64, 67, 0.1);
 }
 .example-foot {
   display: flex;
@@ -1659,14 +1900,9 @@ a.glance {
   color: #137333;
   font-weight: 500;
 }
-.example figcaption {
-  margin-top: 16px;
-  font-size: 14px;
-  color: var(--text-3);
-}
 .credit {
   margin-top: auto;
-  padding: 64px 0 32px;
+  padding: 88px 0 32px;
   font-size: 13px;
   color: var(--text-3);
 }
@@ -1677,6 +1913,15 @@ a.glance {
 .credit a:hover {
   color: var(--primary);
   text-decoration: underline;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* ---------- Proposal detail ---------- */
