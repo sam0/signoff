@@ -31,21 +31,10 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
           <span className="hero-accent">You sign off.</span>
         </h1>
         <p className="hero-sub">It learns from every call you make.</p>
-        {error && ERRORS[error] && <p className="notice notice-error">{ERRORS[error]}</p>}
-        <div className="hero-actions">
-          <a href="/api/auth/github" className="btn btn-primary btn-lg">
-            Sign in with GitHub
-          </a>
-          {isDev && (
-            <a href="/api/auth/dev" className="btn btn-text btn-lg">
-              Dev sign-in
-            </a>
-          )}
-        </div>
       </section>
 
       <section className="loop" aria-labelledby="loop-title">
-        <h2 id="loop-title" className="landing-h2">
+        <h2 id="loop-title" className="sr-only">
           How it works
         </h2>
         <div className="ring">
@@ -83,20 +72,17 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         </div>
       </section>
 
-      <section className="example" aria-labelledby="example-title">
-        <h2 id="example-title" className="landing-h2">
-          What lands in your inbox
-        </h2>
-        <div className="card example-card" aria-label="Example idea">
-          <span className="idea-title">Post reel: Guess the Player, Auction Special</span>
-          <span className="idea-why">IPL auction is tomorrow. This format brings 1.6x more follows.</span>
-          <div className="example-foot">
-            <span className="idea-meta">~28 new followers</span>
-            <span className="example-buttons" aria-hidden>
-              <span className="btn btn-text btn-sm">Later</span>
-              <span className="btn btn-tonal btn-sm">Approve</span>
-            </span>
-          </div>
+      <section className="cta">
+        {error && ERRORS[error] && <p className="notice notice-error">{ERRORS[error]}</p>}
+        <div className="hero-actions">
+          <a href="/api/auth/github" className="btn btn-primary btn-lg">
+            Sign in with GitHub
+          </a>
+          {isDev && (
+            <a href="/api/auth/dev" className="btn btn-text btn-lg">
+              Dev sign-in
+            </a>
+          )}
         </div>
       </section>
 
