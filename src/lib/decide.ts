@@ -1,4 +1,4 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 
 export type DecideInput = {
@@ -57,24 +57,6 @@ export async function decide(input: DecideInput): Promise<DecideResult> {
     });
     return { ok: true } as const;
   });
-}
-
-// Approve several proposals as written. Each one is its own decision.
-export async function approveMany(ids: string[], decidedBy: string) {
-  const unique = [...new Set(ids)].slice(0, 100);
-  const results = { approved: 0, skipped: 0 };
-  if (unique.length === 0) return results;
-  const existing = await getDb()
-    .select({ id: schema.proposals.id })
-    .from(schema.proposals)
-    .where(inArray(schema.proposals.id, unique));
-  for (const { id } of existing) {
-    const r = await decide({ proposalId: id, decision: "approved", decidedBy });
-    if (r.ok) results.approved++;
-    else results.skipped++;
-  }
-  results.skipped += unique.length - existing.length;
-  return results;
 }
 
 export const decideErrorMessages: Record<string, string> = {

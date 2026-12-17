@@ -1,95 +1,79 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { approveSelectedAction } from "@/app/actions";
-import { SubmitButton } from "@/components/SubmitButton";
+import { saveForLaterAction } from "@/app/actions";
+import { QuickApprove } from "./QuickApprove";
 
 export type InboxItem = {
   id: string;
   title: string;
   type: string;
+  agent: string;
   excerpt: string;
   whyNow: string;
   age: string;
   expiry: string | null;
+  expiringSoon: boolean;
   expired: boolean;
-  target: string | null;
+  gain: number | null; // expected new followers
 };
 
-export type InboxGroup = { agent: string; items: InboxItem[] };
+function meta(item: InboxItem): string[] {
+  const bits = [item.type];
+  if (item.gain !== null && item.gain >= 1) bits.push(`~${Math.round(item.gain)} followers`);
+  return bits;
+}
 
-export function InboxList({ groups }: { groups: InboxGroup[] }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-
-  const toggle = (id: string) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
+// One idea: title and why now. Tap it to read more, edit or reject.
+export function InboxList({ items }: { items: InboxItem[] }) {
   return (
-    <form action={approveSelectedAction}>
-      {groups.map((g) => (
-        <section key={g.agent} className="group">
-          <h2 className="section-title">
-            <span>
-              Needs your OK <span className="count">{g.items.length}</span>
+    <ul className="ideas">
+      {items.map((item) => (
+        <li key={item.id} className="card idea">
+          <Link href={`/proposals/${item.id}`} className="idea-main">
+            <span className="idea-title">{item.title}</span>
+            <span className="idea-why">{item.whyNow}</span>
+          </Link>
+          <div className="idea-foot">
+            <span className="idea-meta">
+              {meta(item).join(" · ")}
+              {item.expiry && (item.expiringSoon || item.expired) && (
+                <span className="warn"> · {item.expiry}</span>
+              )}
             </span>
-            <span className="agent-name">
-              <span className="agent-dot" aria-hidden>
-                {g.agent.slice(0, 1).toUpperCase()}
+            {!item.expired && (
+              <span className="idea-buttons">
+                <form action={saveForLaterAction}>
+                  <input type="hidden" name="id" value={item.id} />
+                  <button type="submit" className="btn btn-text" title="Move to your backlog and decide later">
+                    Later
+                  </button>
+                </form>
+                <QuickApprove id={item.id} />
               </span>
-              {g.agent}
-            </span>
-          </h2>
-          <ul className="cards">
-            {g.items.map((item) => (
-              <li key={item.id} className={`card${selected.has(item.id) ? " card-selected" : ""}`}>
-                <label className="select" aria-label={`Select "${item.title}" to approve as written`}>
-                  <input
-                    type="checkbox"
-                    name="ids"
-                    value={item.id}
-                    checked={selected.has(item.id)}
-                    onChange={() => toggle(item.id)}
-                    disabled={item.expired}
-                  />
-                </label>
-                <Link href={`/proposals/${item.id}`} className="card-body">
-                  <div className="card-meta">
-                    <span className="chip chip-type">{item.type}</span>
-                    <span className="muted">{item.age}</span>
-                    {item.expiry && <span className={item.expired ? "warn" : "muted"}>· {item.expiry}</span>}
-                  </div>
-                  <div className="card-title">{item.title}</div>
-                  <div className="card-excerpt">{item.excerpt}</div>
-                  <div className="card-why">
-                    <b>Why now</b> {item.whyNow}
-                  </div>
-                  <div className="card-foot">
-                    {item.target ? <span className="chip chip-target">Goal: {item.target}</span> : <span />}
-                    <span className="open-link">Review</span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+            )}
+          </div>
+        </li>
       ))}
+    </ul>
+  );
+}
 
-      {selected.size > 0 && (
-        <div className="actionbar inbox-actionbar">
-          <button type="button" className="btn btn-secondary" onClick={() => setSelected(new Set())}>
-            Clear
-          </button>
-          <SubmitButton className="btn btn-primary" pendingText="Approving…">
-            Approve {selected.size} as written
-          </SubmitButton>
-        </div>
-      )}
-    </form>
+// Ideas you parked. Compact rows; open one to decide.
+export function BacklogList({ items }: { items: InboxItem[] }) {
+  return (
+    <ul className="card list backlog">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link href={`/proposals/${item.id}`} className="row">
+            <div className="row-main">
+              <div className="row-title">{item.title}</div>
+              <div className="row-sub">
+                {meta(item).join(" · ")}
+                {item.expiry && <span className={item.expired || item.expiringSoon ? "warn" : undefined}> · {item.expiry}</span>}
+              </div>
+            </div>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

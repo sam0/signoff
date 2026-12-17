@@ -9,7 +9,8 @@ export const SESSION_COOKIE = "signoff_session";
 export const STATE_COOKIE = "signoff_oauth_state";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
-export type Session = { login: string };
+// name is the GitHub display name, for greetings; older cookies lack it.
+export type Session = { login: string; name: string | null };
 
 function secret(): string {
   const s = process.env.SESSION_SECRET;
@@ -27,9 +28,9 @@ function sign(data: string): string {
   return createHmac("sha256", secret()).update(data).digest("base64url");
 }
 
-export function createSessionToken(login: string): string {
+export function createSessionToken(login: string, name: string | null = null): string {
   const payload = Buffer.from(
-    JSON.stringify({ login, exp: Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS }),
+    JSON.stringify({ login, name, exp: Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS }),
   ).toString("base64url");
   return `${payload}.${sign(payload)}`;
 }
@@ -42,12 +43,12 @@ export function readSessionToken(token: string | undefined): Session | null {
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
-    const { login, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
+    const { login, name, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (typeof login !== "string" || typeof exp !== "number") return null;
     if (exp < Date.now() / 1000) return null;
     // If the allowed login changes, old sessions stop working.
     if (login.toLowerCase() !== allowedLogin()) return null;
-    return { login };
+    return { login, name: typeof name === "string" && name.trim() ? name.trim().slice(0, 80) : null };
   } catch {
     return null;
   }

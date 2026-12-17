@@ -1,5 +1,5 @@
 // A tiny, non-interactive trend line for summary cards.
-export function Sparkline({ values, label }: { values: number[]; label: string }) {
+export function Sparkline({ values, label, dot = true }: { values: number[]; label: string; dot?: boolean }) {
   if (values.length < 2) return null;
   const W = 240;
   const H = 56;
@@ -13,7 +13,7 @@ export function Sparkline({ values, label }: { values: number[]; label: string }
     <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
       <path d={`${line}L${W},${H}L0,${H}Z`} className="spark-area" />
       <path d={line} className="spark-line" />
-      <circle cx={lx} cy={ly} r="4" className="spark-dot" />
+      {dot && <circle cx={lx} cy={ly} r="4" className="spark-dot" />}
     </svg>
   );
 }

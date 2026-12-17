@@ -51,6 +51,7 @@ export type Post = {
   saves: number | null;
   comments: number | null;
   avgWatchSeconds: number | null;
+  metricsAt: Date | null;
   prediction: { metric: string; value: number; actual: number | null; scored: boolean; hit: boolean | null } | null;
 };
 
@@ -71,6 +72,8 @@ export type Stats = {
     series: { at: Date; followers: number }[];
     goal: number;
   };
+  // Newest Instagram number the agent sent (followers or post metrics).
+  syncedAt: Date | null;
   window: Range;
   posts: Post[];
   totals: {
@@ -217,6 +220,7 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
       saves: n(r.saves),
       comments: n(r.comments),
       avgWatchSeconds: n(r.avg_watch_seconds),
+      metricsAt,
       prediction,
     };
   });
@@ -259,6 +263,11 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
       series,
       goal: FOLLOWER_GOAL,
     },
+    syncedAt: (() => {
+      const times = [latest?.at.getTime() ?? 0, ...posts.map((p) => p.metricsAt?.getTime() ?? 0)];
+      const max = Math.max(...times);
+      return max > 0 ? new Date(max) : null;
+    })(),
     window: days,
     posts,
     totals: {

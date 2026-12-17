@@ -17,6 +17,6 @@ export function GET(req: Request) {
     return new NextResponse("Not found", { status: 404 });
   }
   const res = NextResponse.redirect(`${appUrl(req)}/inbox`);
-  res.cookies.set(SESSION_COOKIE, createSessionToken(login), sessionCookieOptions);
+  res.cookies.set(SESSION_COOKIE, createSessionToken(login, process.env.DEV_DISPLAY_NAME ?? null), sessionCookieOptions);
   return res;
 }

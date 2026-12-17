@@ -35,12 +35,12 @@ When the results come in, Signoff compares them with the prediction. Over time t
 
 Signoff never posts anything itself, and it doesn't call an LLM. It routes decisions and keeps the record. Agents do the work.
 
-<img src="docs/screenshots/desktop-inbox.png" alt="Inbox on desktop: decisions on the left, followers and today's pulse on the right" width="100%">
+<img src="docs/screenshots/desktop-inbox.png" alt="Home on desktop: followers vs goal, ideas waiting for your OK, top tip" width="100%">
 
-<img src="docs/screenshots/desktop-stats.png" alt="Stats on desktop: followers chart, performance tiles, what's working by format and signal" width="100%">
+<img src="docs/screenshots/desktop-stats.png" alt="Stats on desktop: followers chart, tips, performance tiles, what's working by format and signal" width="100%">
 
 <p>
-  <img src="docs/screenshots/inbox.png" alt="Inbox on a phone" width="240">
+  <img src="docs/screenshots/inbox.png" alt="Home on a phone" width="240">
   <img src="docs/screenshots/detail.png" alt="Proposal detail with approve, edit and reject" width="240">
   <img src="docs/screenshots/stats.png" alt="Stats on a phone" width="240">
 </p>
@@ -58,16 +58,19 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] A curl script that sends a fake GooglyIQ proposal
 - [x] Render Blueprint (`render.yaml`) for free-tier hosting, with Neon for Postgres
 - [x] GitHub sign-in for one allowed account
-- [x] Inbox: pending proposals, newest first, grouped by agent, built for a phone
+- [x] Home, one column: followers vs the goal with a projected date, ideas waiting for your OK (with expected followers), the top tip, a folded backlog, and today's pulse in one line
+- [x] Tips on Stats: up to 3 recommendations, each with why, why now and what it's worth in followers
+- [x] Recommendations are plain rules over the Instagram numbers the agent reports (format, topic, posting time, missed days, prediction accuracy). They rank on follows per post when Instagram gives them, otherwise on views, converted to followers with the account's own views-to-followers rate. No AI; each one shows its math
 - [x] Detail view with preview, why now, evidence, prediction
-- [x] Approve, edit then approve, reject with a note; select several and approve them as written
+- [x] Approve right from Home (5 seconds to undo), or open an idea to edit then approve, or reject with a note
+- [x] Backlog: tap Later to park an idea and decide another time. It stays pending for the agent and still expires when the agent said it would
 - [x] Signed webhook to the agent when a proposal is decided, with retries; polling as the fallback
 - [x] Outcome and metrics endpoints, and actual vs predicted on the proposal page
 - [x] GooglyIQ agent wired end to end (lives in the GooglyIQ repo; guide in [docs/agents.md](docs/agents.md))
 - [x] History: every decision with its result, searchable, filter by approved, rejected, expired
 - [x] Stats: follower count and goal, a 30-day chart, posting rate, follows per 1K views, share and save rate, prediction hit rate, time to decide, and what's working by format and by signal tag
-- [x] Pulse: the agent's daily pulse (what's happening) and weekly readout (what it learned), with today's pulse on top of the inbox
-- [x] Expiry: pending proposals past `expires_at` flip to `expired` whenever the inbox or history loads
+- [x] Pulse: the agent's daily pulse (what's happening) and weekly readout (what it learned), with today's pulse on Home
+- [x] Expiry: pending proposals past `expires_at` flip to `expired` whenever Home or History loads
 - [x] Backfill: `POST /api/import` brings in posts from before Signoff so Stats covers the whole history
 - [x] Works on desktop (side menu, two-column dashboard) and phone (bottom bar). Light mode only, on purpose
 - [ ] Email nudge (needs an email service; left out until there's a free one we're happy with)

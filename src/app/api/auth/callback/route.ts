@@ -58,12 +58,12 @@ export async function GET(req: NextRequest) {
       "User-Agent": "signoff",
     },
   });
-  const user = (await userRes.json().catch(() => ({}))) as { login?: string };
+  const user = (await userRes.json().catch(() => ({}))) as { login?: string; name?: string | null };
   if (!user.login) return fail("github_failed");
   if (user.login.toLowerCase() !== allowed) return fail("not_allowed");
 
   const res = NextResponse.redirect(`${base}/inbox`);
-  res.cookies.set(SESSION_COOKIE, createSessionToken(user.login), sessionCookieOptions);
+  res.cookies.set(SESSION_COOKIE, createSessionToken(user.login, user.name ?? null), sessionCookieOptions);
   res.cookies.delete({ name: STATE_COOKIE, path: "/api/auth" });
   return res;
 }
