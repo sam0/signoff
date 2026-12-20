@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Signoff app icon. Full bleed, no rounded corners: iOS and Android mask it.
+       Blues are the app's own tokens: #0b57d0 (logo), #1a73e8, #0842a0. -->
+  <defs>
+    <radialGradient id="glow" cx="0.28" cy="0.22" r="0.95">
+      <stop offset="0" stop-color="#1a73e8"/>
+      <stop offset="0.55" stop-color="#0b57d0"/>
+      <stop offset="1" stop-color="#0842a0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <g id="art">
+    <!-- soft shadow under the check -->
+    <path d="M150 272 L226 346 Q292 238 368 172" fill="none" stroke="#041e49" stroke-opacity=".28" stroke-width="54" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 12)"/>
+    <!-- the check: a quick, confident swoosh -->
+    <path d="M150 272 L226 346 Q292 238 368 172" fill="none" stroke="#fff" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- sparkles -->
+    <path d="M372 92 Q378 124 404 130 Q378 136 372 168 Q366 136 340 130 Q366 124 372 92 Z" fill="#fff"/>
+    <path d="M150 140 Q153 156 166 159 Q153 162 150 178 Q147 162 134 159 Q147 156 150 140 Z" fill="#fff" fill-opacity=".75"/>
+    <circle cx="410" cy="206" r="7" fill="#fff" fill-opacity=".6"/>
+  </g>
+</svg>
