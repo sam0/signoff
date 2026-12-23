@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Agent } from "@/db/schema";
 import { hashApiKey, looksLikeApiKey } from "./keys";
@@ -34,6 +34,14 @@ export async function authenticateAgent(req: Request): Promise<AuthResult> {
       ok: false,
       response: apiError(401, "unauthorized", "API key is invalid or revoked."),
     };
+  }
+  // Note the check-in, at most once a minute. Never fail a request over it.
+  if (!agent.lastSeenAt || Date.now() - agent.lastSeenAt.getTime() > 60_000) {
+    await db
+      .update(schema.agents)
+      .set({ lastSeenAt: sql`now()` })
+      .where(eq(schema.agents.id, agent.id))
+      .catch((e) => console.error("last_seen_at", e instanceof Error ? e.message : e));
   }
   return { ok: true, agent };
 }

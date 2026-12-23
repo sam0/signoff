@@ -26,6 +26,22 @@ export const StatsIcon = (p: P) => (
     <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />
   </svg>
 );
+export const AskIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M5.5 4.5h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H11l-4.5 3.5V17h-1a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z" />
+    <path d="M8 9h8M8 12.5h5" />
+  </svg>
+);
+export const IdeaIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M9 17.5h6M10 20.5h4M8.8 14.8A6 6 0 1 1 15.2 14.8c-.5.4-.7.9-.7 1.4v1.3h-5v-1.3c0-.5-.2-1-.7-1.4Z" />
+  </svg>
+);
+export const SendIcon = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </svg>
+);
 export const HistoryIcon = (p: P) => (
   <svg {...base} {...p}>
     <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />

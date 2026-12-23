@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { METRIC_NAMES } from "@/db/schema";
+import { currentGoal, type CurrentGoal } from "@/lib/goal";
 import { IMPORTED_BY } from "@/lib/proposals";
 
 // Creator analytics, computed from what agents report. No AI here: plain
 // arithmetic over decisions, outcomes and metric snapshots.
 
-export const FOLLOWER_GOAL = Number(process.env.FOLLOWER_GOAL ?? 1000);
 export const RANGES = [7, 30, 90] as const;
 export type Range = (typeof RANGES)[number] | null; // null = all time
 const MISSED_DAYS_WINDOW = 14;
@@ -59,6 +59,8 @@ export type GroupRow = {
   key: string;
   posts: number;
   avgViews: number | null;
+  // Median: one breakout post doesn't make a format look good.
+  medViews: number | null;
   avgFollows: number | null;
   hitRate: number | null;
   scored: number;
@@ -70,8 +72,8 @@ export type Stats = {
     latest: number | null;
     change7d: number | null;
     series: { at: Date; followers: number }[];
-    goal: number;
   };
+  goal: CurrentGoal;
   // Newest Instagram number the agent sent (followers or post metrics).
   syncedAt: Date | null;
   window: Range;
@@ -86,7 +88,14 @@ export type Stats = {
     avgWatchSeconds: number | null;
   };
   predictions: { scored: number; hits: number; waiting: number; medianRatio: number | null };
-  decisions: { approved: number; edited: number; rejected: number; expired: number; medianMinutesToDecide: number | null };
+  decisions: {
+    approved: number;
+    edited: number;
+    rejected: number;
+    expired: number;
+    noted: number; // decisions where you left a note
+    medianMinutesToDecide: number | null;
+  };
   missedDays: { missed: number; of: number };
   byFormat: GroupRow[];
   bySignal: GroupRow[];
@@ -94,7 +103,7 @@ export type Stats = {
 
 const n = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
-function median(values: number[]): number | null {
+export function median(values: number[]): number | null {
   if (values.length === 0) return null;
   const s = [...values].sort((a, b) => a - b);
   const mid = Math.floor(s.length / 2);
@@ -125,7 +134,7 @@ function dayKey(d: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 }
 
-function group(posts: Post[], keysOf: (p: Post) => string[]): GroupRow[] {
+export function group(posts: Post[], keysOf: (p: Post) => string[]): GroupRow[] {
   const map = new Map<string, Post[]>();
   for (const p of posts) for (const k of keysOf(p)) map.set(k, [...(map.get(k) ?? []), p]);
   return [...map.entries()]
@@ -135,12 +144,13 @@ function group(posts: Post[], keysOf: (p: Post) => string[]): GroupRow[] {
         key,
         posts: ps.length,
         avgViews: avg(ps.map((p) => p.views)),
+        medViews: median(ps.map((p) => p.views).filter((v): v is number => v !== null)),
         avgFollows: avg(ps.map((p) => p.follows)),
         scored: scored.length,
         hitRate: scored.length ? scored.filter((p) => p.prediction?.hit).length / scored.length : null,
       };
     })
-    .sort((a, b) => (b.avgFollows ?? -1) - (a.avgFollows ?? -1) || (b.avgViews ?? -1) - (a.avgViews ?? -1));
+    .sort((a, b) => (b.medViews ?? -1) - (a.medViews ?? -1));
 }
 
 export async function getStats(days: Range = 30, now = new Date()): Promise<Stats> {
@@ -148,7 +158,7 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
   const since = (days === null ? new Date(0) : new Date(now.getTime() - days * 86_400_000)).toISOString();
   const followersSince = (days === null ? new Date(0) : new Date(now.getTime() - Math.max(days, 30) * 86_400_000)).toISOString();
 
-  const [postedRows, decisionRows, followerRows] = await Promise.all([
+  const [postedRows, decisionRows, followerRows, goal] = await Promise.all([
     db.execute(sql`
       WITH o AS (
         SELECT DISTINCT ON (proposal_id) proposal_id, status, result_url, reported_at
@@ -165,10 +175,12 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
       JOIN o ON o.proposal_id = p.id AND o.status = 'done'
       LEFT JOIN m ON m.proposal_id = p.id
       WHERE o.reported_at > ${since}
+        -- Content only. Comment replies and growth ideas are proposals too, but not posts.
+        AND (m.views IS NOT NULL OR p.action_type ~ '_(reel|post|story|carousel|short|video)$')
       ORDER BY o.reported_at DESC
     `),
     db.execute(sql`
-      SELECT d.decision, d.edited_body IS NOT NULL AS edited,
+      SELECT d.decision, d.edited_body IS NOT NULL AS edited, nullif(trim(d.note), '') IS NOT NULL AS noted,
              EXTRACT(EPOCH FROM (d.decided_at - p.created_at)) / 60 AS minutes
       FROM decisions d JOIN proposals p ON p.id = d.proposal_id
       WHERE d.decided_at > ${since} AND d.decided_by <> ${IMPORTED_BY}
@@ -183,6 +195,7 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
       WHERE s.recorded_at > ${followersSince}
       ORDER BY s.recorded_at
     `),
+    currentGoal(),
   ]);
 
   const [expiredRow] = (await db.execute(sql`
@@ -243,7 +256,7 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
     .map((p) => (p.prediction!.actual as number) / p.prediction!.value);
 
   // Decisions
-  const drows = decisionRows as unknown as { decision: string; edited: boolean; minutes: string }[];
+  const drows = decisionRows as unknown as { decision: string; edited: boolean; noted: boolean; minutes: string }[];
   const approved = drows.filter((d) => d.decision === "approved");
 
   // Missed days: days in the last two weeks with nothing posted.
@@ -261,8 +274,8 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
       latest: latest?.followers ?? null,
       change7d,
       series,
-      goal: FOLLOWER_GOAL,
     },
+    goal,
     syncedAt: (() => {
       const times = [latest?.at.getTime() ?? 0, ...posts.map((p) => p.metricsAt?.getTime() ?? 0)];
       const max = Math.max(...times);
@@ -295,6 +308,7 @@ export async function getStats(days: Range = 30, now = new Date()): Promise<Stat
       edited: approved.filter((d) => d.edited).length,
       rejected: drows.filter((d) => d.decision === "rejected").length,
       expired: expiredRow?.c ?? 0,
+      noted: drows.filter((d) => d.noted).length,
       medianMinutesToDecide: median(drows.map((d) => Number(d.minutes))),
     },
     missedDays: { missed, of: MISSED_DAYS_WINDOW },
