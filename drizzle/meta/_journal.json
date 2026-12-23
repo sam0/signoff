@@ -29,6 +29,13 @@
       "when": 1797443222146,
       "tag": "0003_backlog",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797996600993,
+      "tag": "0004_goal_and_ask",
+      "breakpoints": true
     }
   ]
 }

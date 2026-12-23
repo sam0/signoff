@@ -10,9 +10,11 @@ import {
   pct,
   typeLabel,
 } from "@/lib/labels";
+import { ArrowLeft } from "@/components/Icons";
 import { formatNumber, timeAgo } from "@/lib/format";
 import { FollowerChart } from "./FollowerChart";
-import { recommendations } from "@/lib/advice";
+import { num } from "@/lib/advice";
+import { medianViews } from "@/lib/insights";
 
 export const dynamic = "force-dynamic";
 
@@ -32,28 +34,29 @@ export default async function StatsPage({
   await expireStale();
   const { range } = await searchParams;
   const current = RANGE_LABELS.find((r) => r.key === range) ?? RANGE_LABELS[1];
-  const [s, all] = await Promise.all([
-    getStats(current.days),
-    current.days === null ? null : getStats(null),
-  ]);
-  // Tips always use the full history, whatever range is picked.
-  const tips = recommendations(all ?? s);
+  const s = await getStats(current.days);
   const f = s.followers;
-  const progress = f.latest !== null ? Math.min(1, f.latest / f.goal) : 0;
+  const goal = s.goal.metric === "followers" ? s.goal.target : null;
+  const progress = f.latest !== null && goal ? Math.min(1, f.latest / goal) : null;
   const t = s.totals;
   const pr = s.predictions;
+  const typical = medianViews(s.posts);
   const span =
     current.days === null ? "all time" : `the last ${current.days} days`;
 
   const d = s.decisions;
   const top = [...s.posts]
-    .sort((a, b) => (b.follows ?? -1) - (a.follows ?? -1) || (b.views ?? -1) - (a.views ?? -1))
+    .filter((p) => p.views !== null)
+    .sort((a, b) => b.views! - a.views!)
     .slice(0, 5);
 
   return (
     <div className="stats">
+      <Link href="/report" className="back">
+        <ArrowLeft /> Report
+      </Link>
       <div className="stats-head">
-        <h1>Stats</h1>
+        <h1>All the numbers</h1>
         <nav className="segmented" aria-label="Date range">
           {RANGE_LABELS.map((r) => (
             <Link
@@ -83,9 +86,11 @@ export default async function StatsPage({
                   {formatNumber(Math.abs(f.change7d))} this week
                 </span>
               )}
-              <span className="muted small">
-                {Math.round(progress * 100)}% of {formatNumber(f.goal)}
-              </span>
+              {progress !== null && (
+                <span className="muted small">
+                  {Math.round(progress * 100)}% of {formatNumber(goal!)}
+                </span>
+              )}
             </span>
           </div>
         ) : (
@@ -96,26 +101,6 @@ export default async function StatsPage({
         {f.series.length > 1 && <FollowerChart points={f.series.map((x) => ({ t: x.at.getTime(), v: x.followers }))} />}
       </section>
 
-      {/* Tips */}
-      {tips.length > 0 && (
-        <section id="tips" aria-labelledby="tips-title">
-          <h2 className="home-h2" id="tips-title">
-            Tips
-          </h2>
-          <ol className="card list tips">
-            {tips.map((r) => (
-              <li key={r.id} className="tip-row">
-                <h3>{r.title}</h3>
-                <p>
-                  {r.why} {r.whyNow}
-                </p>
-                <p className="tip-impact">{r.forGoal}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
       {/* Key numbers */}
       <section aria-labelledby="numbers-title">
         <h2 className="home-h2" id="numbers-title">
@@ -123,7 +108,7 @@ export default async function StatsPage({
         </h2>
         <div className="tiles">
           <Tile label="Posts" value={String(t.posts)} hint={`${s.missedDays.missed} of last ${s.missedDays.of} days missed`} />
-          <Tile label="Avg views" value={compactNumber(t.avgViews === null ? null : Math.round(t.avgViews))} />
+          <Tile label="Typical views" value={compactNumber(typical === null ? null : Math.round(typical))} hint="Half get more, half less" />
           <Tile label="Share rate" value={pct(t.shareRate, 1)} hint="Shares per view" />
           <Tile
             label="Predictions hit"
@@ -177,7 +162,7 @@ export default async function StatsPage({
                   </div>
                   <div className="row-side">
                     <div className="row-num">{compactNumber(p.views)}</div>
-                    <div className="muted small">{p.follows !== null ? `+${p.follows} follows` : "views"}</div>
+                    <div className="muted small">views</div>
                   </div>
                 </Link>
               </li>
@@ -226,9 +211,7 @@ function GroupTable({
   mono?: boolean;
 }) {
   if (rows.length === 0) return <div className="card empty">{empty}</div>;
-  // Bars use follows per post when Instagram reports them, else views.
-  const byFollows = rows.some((r) => r.avgFollows !== null);
-  const val = (r: GroupRow) => (byFollows ? r.avgFollows : r.avgViews) ?? 0;
+  const val = (r: GroupRow) => r.medViews ?? 0;
   const max = Math.max(...rows.map(val), 1);
   return (
     <div className="card table-card">
@@ -237,7 +220,7 @@ function GroupTable({
           <tr>
             <th>{mono ? "Topic" : "Format"}</th>
             <th className="r">Posts</th>
-            <th className="bar-cell">{byFollows ? "Follows per post" : "Views per post"}</th>
+            <th className="bar-cell">Typical views</th>
             <th className="r">Hit</th>
           </tr>
         </thead>
@@ -251,7 +234,7 @@ function GroupTable({
                   <div className="bar-track">
                     <div className="bar-fill" style={{ width: `${(val(r) / max) * 100}%` }} />
                   </div>
-                  <span className="bar-value">{byFollows ? fixed(r.avgFollows) : compactNumber(Math.round(val(r)))}</span>
+                  <span className="bar-value">{r.medViews === null ? "–" : num(r.medViews)}</span>
                 </div>
               </td>
               <td className="r">{r.hitRate === null ? "–" : pct(r.hitRate)}</td>

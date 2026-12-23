@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { FullProposal } from "./proposals";
 
@@ -143,6 +143,39 @@ export async function latestPulse() {
     .from(schema.signals)
     .innerJoin(agents, eq(agents.id, schema.signals.agentId))
     .where(and(eq(schema.signals.kind, "pulse"), gt(schema.signals.createdAt, sql`now() - interval '36 hours'`)))
+    .orderBy(desc(schema.signals.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
+// The Ask thread, oldest first.
+export async function thread(limit = 60) {
+  const rows = await getDb()
+    .select({ message: schema.messages, agentName: agents.name })
+    .from(schema.messages)
+    .leftJoin(agents, eq(agents.id, schema.messages.agentId))
+    .orderBy(desc(schema.messages.createdAt))
+    .limit(limit);
+  return rows.reverse();
+}
+
+// The agent that called most recently, for "last checked in".
+export async function activeAgent() {
+  const [row] = await getDb()
+    .select({ name: agents.name, lastSeenAt: agents.lastSeenAt })
+    .from(agents)
+    .where(isNull(agents.revokedAt))
+    .orderBy(sql`${agents.lastSeenAt} DESC NULLS LAST`, desc(agents.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function latestReadout() {
+  const [row] = await getDb()
+    .select({ signal: schema.signals, agentName: agents.name })
+    .from(schema.signals)
+    .innerJoin(agents, eq(agents.id, schema.signals.agentId))
+    .where(eq(schema.signals.kind, "readout"))
     .orderBy(desc(schema.signals.createdAt))
     .limit(1);
   return row ?? null;

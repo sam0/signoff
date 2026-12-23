@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HistoryIcon, HomeIcon, PulseIcon, StatsIcon } from "./Icons";
+import { AskIcon, HistoryIcon, HomeIcon, StatsIcon } from "./Icons";
 
 const ITEMS = [
-  { href: "/inbox", label: "Home", Icon: HomeIcon },
-  { href: "/stats", label: "Stats", Icon: StatsIcon },
-  { href: "/pulse", label: "Pulse", Icon: PulseIcon },
-  { href: "/history", label: "History", Icon: HistoryIcon },
+  // `also`: pages that belong to this tab without having their own.
+  { href: "/inbox", label: "Home", Icon: HomeIcon, also: ["/proposals", "/pulse"] },
+  { href: "/ask", label: "Ask", Icon: AskIcon, also: [] },
+  { href: "/report", label: "Report", Icon: StatsIcon, also: ["/stats"] },
+  { href: "/history", label: "History", Icon: HistoryIcon, also: [] },
 ];
 
 // One nav, two shapes: a side drawer on wide screens, a bottom bar on phones.
 export function Nav({ pending }: { pending: number }) {
   const path = usePathname();
-  const isActive = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/inbox" && path.startsWith("/proposals/"));
+  const isActive = (href: string) =>
+    [href, ...(ITEMS.find((i) => i.href === href)?.also ?? [])].some((h) => path === h || path.startsWith(`${h}/`));
   const badge = pending > 99 ? "99+" : String(pending);
   // Phones: proposal pages have their own decision bar at the bottom.
   const hideBottom = path.startsWith("/proposals/");

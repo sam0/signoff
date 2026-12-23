@@ -1,27 +1,33 @@
 import Link from "next/link";
-import { requireSession } from "@/lib/session";
-import { expireStale, latestPulse, pendingProposals } from "@/lib/queries";
-import { excerpt, expiryLabel, formatNumber, isExpired, timeAgo } from "@/lib/format";
+import { askAction } from "@/app/actions";
+import { GoalCard } from "@/components/GoalCard";
+import { HistoryIcon, IdeaIcon, PlayIcon, SearchIcon } from "@/components/Icons";
+import { SubmitButton } from "@/components/SubmitButton";
+import { num, recommendations } from "@/lib/advice";
+import { TOPICS } from "@/lib/answers";
+import { excerpt, expiryLabel, isExpired, timeAgo } from "@/lib/format";
+import { DAY, forecast, goalStatus, health, isContent, shortDate, type Health } from "@/lib/insights";
 import { typeLabel } from "@/lib/labels";
-import { deliverSoon } from "@/lib/webhooks";
+import { expireStale, latestPulse, pendingProposals } from "@/lib/queries";
+import { lessons } from "@/lib/report";
+import { requireSession } from "@/lib/session";
 import { getStats } from "@/lib/stats";
-import { expectedFollows, pace, recommendations, shortDate } from "@/lib/advice";
+import { deliverSoon } from "@/lib/webhooks";
 import { BacklogList, InboxList, type InboxItem } from "./InboxList";
 
 export const dynamic = "force-dynamic";
 
-function doneMessage(q: Record<string, string | undefined>): string | null {
-  if (q.done === "approved") return "Approved. The agent picks it up from here.";
-  if (q.done === "rejected") return "Rejected. Your note goes back to the agent.";
-  if (q.done === "saved") return "Saved to your backlog. It's at the bottom of this page when you're ready.";
-  return null;
-}
+const DONE: Record<string, { text: string; error?: boolean }> = {
+  approved: { text: "Approved. The agent picks it up from here." },
+  rejected: { text: "Got it. The agent will see why." },
+  saved: { text: "Saved to your backlog, at the bottom of this page." },
+  goal: { text: "Goal saved. Your agent sees it on its next check-in." },
+  badgoal: { text: "That goal didn't save. Use a whole number and a date in the future.", error: true },
+};
 
-function greeting(): string {
+function greeting(now: Date): string {
   const h = Number(
-    new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Los_Angeles" }).format(
-      new Date(),
-    ),
+    new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "America/Los_Angeles" }).format(now),
   );
   return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
@@ -36,151 +42,138 @@ export default async function HomePage({
   await expireStale();
   // All time: imported history included, so formats and timing have enough posts.
   const [rows, pulse, q, stats] = await Promise.all([pendingProposals(), latestPulse(), searchParams, getStats(null)]);
-  const nowDate = new Date();
-  const now = nowDate.getTime();
-  const f = stats.followers;
-  const p = pace(stats, nowDate);
+  const now = new Date();
+  const t = now.getTime();
+  const h = health(stats, now);
 
-  const pendingLite = rows.map(({ proposal: x }) => ({
-    format: typeof (x.payloadJson as Record<string, unknown> | null)?.format === "string"
-      ? ((x.payloadJson as Record<string, string>).format)
-      : null,
-    expiresAt: x.expiresAt,
-    predictionMetric: x.predictionMetric,
-    predictionValue: x.predictionValue,
-  }));
-  const recos = recommendations(stats, nowDate);
-
-  const all: (InboxItem & { saved: boolean })[] = rows.map(({ proposal: x, agentName }, i) => ({
-    saved: x.savedAt !== null,
-    id: x.id,
-    title: x.title,
-    type: typeLabel(x.actionType),
-    agent: agentName,
-    excerpt: excerpt(x.body, 140),
-    whyNow: excerpt(x.whyNow, 150),
-    age: timeAgo(x.savedAt ?? x.createdAt, now),
-    expiry: expiryLabel(x.expiresAt, now),
-    expiringSoon: !!x.expiresAt && x.expiresAt.getTime() - now < 86_400_000,
-    expired: isExpired(x.expiresAt, now),
-    gain: expectedFollows(pendingLite[i], stats),
-  }));
+  const all: (InboxItem & { saved: boolean })[] = rows.map(({ proposal: x }) => {
+    const format = (x.payloadJson as Record<string, unknown> | null)?.format;
+    const fc = isContent(x.actionType) ? forecast(typeof format === "string" ? format : null, stats, h, now) : null;
+    const hopeful = fc && x.predictionMetric === "views" && x.predictionValue !== null && x.predictionValue > fc.high * 1.25;
+    return {
+      saved: x.savedAt !== null,
+      id: x.id,
+      title: x.title,
+      type: typeLabel(x.actionType),
+      whyNow: excerpt(x.whyNow, 150),
+      expiry: expiryLabel(x.expiresAt, t),
+      expiringSoon: !!x.expiresAt && x.expiresAt.getTime() - t < DAY,
+      expired: isExpired(x.expiresAt, t),
+      likely: fc ? `${num(fc.low)} to ${num(fc.high)} views` : null,
+      agentSays: hopeful ? num(x.predictionValue!) : null,
+    };
+  });
   const items = all.filter((i) => !i.saved);
   const backlog = all.filter((i) => i.saved);
   // Expiring first, then newest.
   items.sort((a, b) => Number(b.expiringSoon && !b.expired) - Number(a.expiringSoon && !a.expired));
 
-  const name = (session.name ?? session.login).split(" ")[0];
-  const message = doneMessage(q);
-  const count = items.length;
-  const progress = f.latest !== null ? Math.min(1, f.latest / f.goal) : 0;
-
-  const tip = recos[0] ?? null;
-  const updated = stats.syncedAt ? timeAgo(stats.syncedAt, now) : null;
+  const done = DONE[q.done ?? ""];
+  const tip = recommendations(stats, now, h)[0] ?? null;
+  const posted = stats.posts.filter((p) => t - p.postedAt.getTime() <= 7 * DAY).length;
+  const learned = lessons(stats, h, now).length;
 
   return (
     <div className="home">
       <h1 className="home-title">
-        {greeting()}, {name}
+        {greeting(now)}, {(session.name ?? session.login).split(" ")[0]}
       </h1>
 
-      {message && <p className="notice notice-ok">{message}</p>}
+      {done && <p className={`notice ${done.error ? "notice-error" : "notice-ok"}`}>{done.text}</p>}
 
-      {/* 1. Where you are */}
-      <Link href="/stats" className="card glance" aria-label="Followers and goal. Open stats">
-        {f.latest !== null ? (
-          <>
-            <div className="glance-top">
-              <span>
-                <span className="glance-num">{formatNumber(f.latest)}</span>
-                <span className="glance-unit">followers</span>
-              </span>
-              {f.change7d !== null && (
-                <span className={`glance-delta ${f.change7d >= 0 ? "up" : "down"}`}>
-                  {f.change7d >= 0 ? "+" : "−"}
-                  {formatNumber(Math.abs(f.change7d))} this week
-                </span>
-              )}
-            </div>
-            <div
-              className="goal-track"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={f.goal}
-              aria-valuenow={f.latest}
-              aria-label={`${formatNumber(f.latest)} of ${formatNumber(f.goal)} followers`}
-            >
-              <div className="goal-fill" style={{ width: `${Math.max(progress * 100, 1)}%` }} />
-            </div>
-            <p className="glance-pace">
-              {p.reached
-                ? "Goal reached."
-                : p.goalDate
-                  ? `On pace for ${formatNumber(f.goal)} by ${shortDate(p.goalDate)}`
-                  : `${formatNumber(f.goal - f.latest)} to go to ${formatNumber(f.goal)}`}
-              {updated && <span className="glance-updated"> · updated {updated}</span>}
-            </p>
-          </>
-        ) : (
-          <p className="glance-pace">Follower counts show up here once the agent sends them.</p>
-        )}
-      </Link>
+      <GoalCard goal={stats.goal} status={goalStatus(stats, now)} now={now} />
 
-      {/* 2. What needs you */}
-      <section aria-labelledby="ok-title">
+      {h.state === "dropped" && <Alert h={h} now={now} />}
+
+      {/* The loop. Each step says where it stands and opens it. */}
+      <nav className="loop" aria-label="The loop">
+        <Step href="/pulse" Icon={SearchIcon} name="Research" value={pulse ? timeAgo(pulse.signal.createdAt, t) : "Quiet"} />
+        <Step href="#ideas" Icon={IdeaIcon} name="Ideas" value={items.length ? `${items.length} to review` : "All done"} on={items.length > 0} />
+        <Step href="/history?f=approved" Icon={PlayIcon} name="Posted" value={`${posted} this week`} />
+        <Step href="/report" Icon={HistoryIcon} name="Learned" value={learned ? `${learned} thing${learned === 1 ? "" : "s"}` : "Not yet"} />
+      </nav>
+
+      <section id="ideas" aria-labelledby="ok-title">
         <h2 className="home-h2" id="ok-title">
-          Needs your OK {count > 0 && <span className="count">{count}</span>}
+          Needs your OK {items.length > 0 && <span className="count">{items.length}</span>}
         </h2>
-        {count === 0 ? (
+        {items.length === 0 ? (
           <p className="home-empty">All caught up. New ideas from your agent land here.</p>
         ) : (
           <InboxList items={items} />
         )}
       </section>
 
-      {/* 3. The one thing to change */}
-      {tip && (
+      {/* One thing to change. The alert above already covers it when views drop. */}
+      {tip && h.state !== "dropped" && (
         <section aria-labelledby="tip-title">
           <h2 className="home-h2" id="tip-title">
-            Top tip
-            {recos.length > 1 && (
-              <Link href="/stats#tips" className="home-more">
-                {recos.length - 1} more
-              </Link>
-            )}
+            Try this next
+            <Link href="/report#next" className="home-more">
+              See all
+            </Link>
           </h2>
           <div className="card tip">
             <h3>{tip.title}</h3>
             <p>
-              {tip.why} {tip.whyNow}
+              {tip.why} {tip.forGoal}
             </p>
-            {tip.impact && <p className="tip-impact">About {tip.impact}</p>}
           </div>
         </section>
       )}
 
-      {/* 4. Parked ideas, folded away */}
       {backlog.length > 0 && (
         <details className="fold">
           <summary>
             Backlog <span className="count">{backlog.length}</span>
-            <span className="fold-hint">Ideas you saved for later</span>
+            <span className="fold-hint">Saved for later</span>
           </summary>
           <BacklogList items={backlog} />
         </details>
       )}
-
-      {pulse && (
-        <Link href="/pulse" className="pulse-line">
-          <span className="live-dot" aria-hidden />
-          <span className="pulse-line-text">
-            <b>Today&apos;s pulse</b> {pulse.signal.title ?? excerpt(pulse.signal.body, 80)}
-          </span>
-          <span className="pulse-line-go" aria-hidden>
-            ›
-          </span>
-        </Link>
-      )}
     </div>
+  );
+}
+
+function Alert({ h, now }: { h: Health; now: Date }) {
+  return (
+    <section className="alert" aria-label="Views dropped">
+      <div>
+        <h2>Views dropped {Math.abs(h.pct!)}%</h2>
+        <p>
+          A typical reel went from {num(h.before!)} views to {num(h.recent!)} around {shortDate(h.since!, now)}.
+        </p>
+      </div>
+      <form action={askAction}>
+        <input type="hidden" name="q" value={TOPICS.why} />
+        <SubmitButton className="btn btn-alert" pendingText="Looking…">
+          Find out why
+        </SubmitButton>
+      </form>
+    </section>
+  );
+}
+
+function Step({
+  href,
+  Icon,
+  name,
+  value,
+  on,
+}: {
+  href: string;
+  Icon: (p: { className?: string }) => React.ReactNode;
+  name: string;
+  value: string;
+  on?: boolean;
+}) {
+  return (
+    <Link href={href} className={`loop-step${on ? " on" : ""}`}>
+      <span className="loop-icon">
+        <Icon />
+      </span>
+      <span className="loop-name">{name}</span>
+      <span className="loop-value">{value}</span>
+    </Link>
   );
 }

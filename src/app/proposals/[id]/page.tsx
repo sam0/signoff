@@ -10,7 +10,8 @@ import { Markdown } from "@/components/Markdown";
 import { Preview } from "@/components/Preview";
 import { BackLink } from "@/components/BackLink";
 import { getStats } from "@/lib/stats";
-import { expectedFollows, followersPerView } from "@/lib/advice";
+import { num } from "@/lib/advice";
+import { forecast, health, isContent } from "@/lib/insights";
 import { DecisionPanel } from "./DecisionPanel";
 import { saveForLaterAction } from "@/app/actions";
 
@@ -50,16 +51,9 @@ export default async function ProposalPage({
       ? { metric: p.predictionMetric, value: p.predictionValue }
       : null;
   const format = (p.payloadJson as Record<string, unknown> | null)?.format;
-  const gain = expectedFollows(
-    {
-      format: typeof format === "string" ? format : null,
-      expiresAt: p.expiresAt,
-      predictionMetric: p.predictionMetric,
-      predictionValue: p.predictionValue,
-    },
-    stats,
-  );
-  const rate = followersPerView(stats);
+  const fc = isContent(p.actionType)
+    ? forecast(typeof format === "string" ? format : null, stats, health(stats))
+    : null;
   const actual =
     target && latestMetrics
       ? (latestMetrics[target.metric] as number | null)
@@ -103,13 +97,6 @@ export default async function ProposalPage({
           )}
         </form>
       )}
-      {canDecide && gain !== null && gain >= 1 && (
-        <p className="detail-gain">
-          <span className="chip chip-gain">~{Math.round(gain)} new followers</span>
-          <span className="muted small">expected for the goal</span>
-        </p>
-      )}
-
       <div className="detail-grid">
         <div className="detail-main">
           {decision && (
@@ -236,23 +223,26 @@ export default async function ProposalPage({
         </div>
         <aside className="detail-side">
           <section className="block for-goal">
-            <h2>For the goal</h2>
-            {gain !== null && gain >= 1 ? (
-              <div className="target-tile">
-                <span className="num">~{Math.round(gain)}</span>
-                <span className="muted">new followers</span>
-              </div>
+            <h2>What to expect</h2>
+            {canDecide && fc ? (
+              <>
+                <div className="target-tile">
+                  <span className="num">
+                    {num(fc.low)} to {num(fc.high)}
+                  </span>
+                  <span className="muted">views</span>
+                </div>
+                <p className="muted small">From {fc.basis}.</p>
+              </>
             ) : target ? (
               <div className="target-tile">
                 <span className="num">{formatNumber(target.value)}</span>
                 <span className="muted">{target.metric}</span>
               </div>
             ) : null}
-            {p.predictionText && <p>{p.predictionText}</p>}
-            {gain !== null && gain >= 1 && target && target.metric !== "follows" && rate !== null && (
-              <p className="muted small">
-                Agent predicts {formatNumber(target.value)} {target.metric}. The account gains about{" "}
-                {(rate * 10000).toFixed(rate * 10000 >= 10 ? 0 : 1)} followers per 10,000 views.
+            {p.predictionText && (
+              <p>
+                <span className="muted">Agent says:</span> {p.predictionText}
               </p>
             )}
           </section>

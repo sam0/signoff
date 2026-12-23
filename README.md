@@ -35,14 +35,14 @@ When the results come in, Signoff compares them with the prediction. Over time t
 
 Signoff never posts anything itself, and it doesn't call an LLM. It routes decisions and keeps the record. Agents do the work.
 
-<img src="docs/screenshots/desktop-inbox.png" alt="Home on desktop: followers vs goal, ideas waiting for your OK, top tip" width="100%">
+<img src="docs/screenshots/desktop-inbox.png" alt="Home on desktop: the goal, the four steps of the loop, and ideas waiting for your OK" width="100%">
 
-<img src="docs/screenshots/desktop-stats.png" alt="Stats on desktop: followers chart, tips, performance tiles, what's working by format and signal" width="100%">
+<img src="docs/screenshots/desktop-report.png" alt="Report on desktop: the week in one line, views per post, what we learned, what to do next time" width="100%">
 
 <p>
   <img src="docs/screenshots/inbox.png" alt="Home on a phone" width="240">
   <img src="docs/screenshots/detail.png" alt="Proposal detail with approve, edit and reject" width="240">
-  <img src="docs/screenshots/stats.png" alt="Stats on a phone" width="240">
+  <img src="docs/screenshots/ask.png" alt="Ask on a phone: a question about the channel, answered from its numbers" width="240">
 </p>
 
 <sub>Sample data.</sub>
@@ -58,18 +58,23 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 - [x] A curl script that sends a fake GooglyIQ proposal
 - [x] Render Blueprint (`render.yaml`) for free-tier hosting, with Neon for Postgres
 - [x] GitHub sign-in for one allowed account
-- [x] Home, one column: followers vs the goal with a projected date, ideas waiting for your OK (with expected followers), the top tip, a folded backlog, and today's pulse in one line
-- [x] Tips on Stats: up to 3 recommendations, each with why, why now and what it's worth in followers
-- [x] Recommendations are plain rules over the Instagram numbers the agent reports (format, topic, posting time, missed days, prediction accuracy). They rank on follows per post when Instagram gives them, otherwise on views, converted to followers with the account's own views-to-followers rate. No AI; each one shows its math
+- [x] The loop, on Home: Research, Ideas, Posted, Learned. Each step says where it stands and opens it
+- [x] Your goal: followers or views a month, a date, and what the agent should know about the channel. Home shows the pace you have and the pace you need
+- [x] An alarm when views change level. Signoff compares recent posts with the ones before them and says when the drop started and whether every format fell
+- [x] Forecasts: each idea shows what similar recent posts got, next to what the agent predicts
+- [x] Ask: questions about the numbers are answered on the spot. Anything else goes to the agent, and its reply lands in the same thread
+- [x] Report: the week in one line, views per post, what we learned, and what changes next time
+- [x] `GET /api/brief`: the goal, the lessons, your feedback and your questions, so the agent starts each batch with what was learned from the last
+- [x] Answers, forecasts and tips are plain rules over the numbers the agent reports. They use medians and recent posts, so one hit or an old streak doesn't skew them. No AI; each one shows its math
 - [x] Detail view with preview, why now, evidence, prediction
-- [x] Approve right from Home (5 seconds to undo), or open an idea to edit then approve, or reject with a note
+- [x] Approve right from Home (5 seconds to undo), say No with a one-tap reason, or open an idea to edit it first
 - [x] Backlog: tap Later to park an idea and decide another time. It stays pending for the agent and still expires when the agent said it would
 - [x] Signed webhook to the agent when a proposal is decided, with retries; polling as the fallback
 - [x] Outcome and metrics endpoints, and actual vs predicted on the proposal page
 - [x] GooglyIQ agent wired end to end (lives in the GooglyIQ repo; guide in [docs/agents.md](docs/agents.md))
 - [x] History: every decision with its result, searchable, filter by approved, rejected, expired
-- [x] Stats, one column: followers chart and goal, tips, four key numbers (more folded away), what's working by format (and by topic), top posts, and your decisions in one line. Date range: 7, 30, 90 days or all time
-- [x] Pulse: the agent's daily pulse (what's happening) and weekly readout (what it learned), with today's pulse on Home
+- [x] All the numbers: followers chart, key numbers, typical views by format and topic, top posts, and your decisions. Date range: 7, 30, 90 days or all time
+- [x] Research: the agent's daily pulse (what's happening) and weekly readout (what it learned)
 - [x] Expiry: pending proposals past `expires_at` flip to `expired` whenever Home or History loads
 - [x] Backfill: `POST /api/import` brings in posts from before Signoff so Stats covers the whole history
 - [x] Works on desktop (side menu, two-column dashboard) and phone (bottom bar). Light mode only, on purpose
@@ -77,7 +82,7 @@ Steps 1 to 4 of 5 from [SPEC.md](SPEC.md) are done. What works today:
 
 Decisions are recorded with who, when, the note, and the edited body.
 
-Stats has a date range (7, 30, 90 days, all time). It only scores a prediction once its latest metrics are at least 72 hours after posting, so a post isn't called a miss while it's still growing. "What's working" groups by `payload.format` when the agent sends one, otherwise by action type.
+Signoff only scores a prediction once its latest metrics are at least 72 hours after posting, so a post isn't called a miss while it's still growing. "What's working" groups by `payload.format` when the agent sends one, otherwise by action type.
 
 ## Run it locally
 
@@ -143,6 +148,18 @@ Responses:
 | `403` | `agent` doesn't match the key. |
 | `422` | Validation failed. `error.details` lists each problem. |
 
+### `GET /api/brief`
+
+What the agent reads before each batch of ideas: `goal`, `health`, `typical_range`, `do_next`, `learned`, `feedback` and open `messages`. Reading it marks those messages as picked up. Field by field in [docs/agents.md](docs/agents.md).
+
+### `POST /api/messages/:id/reply`
+
+The agent's answer to a message from Ask. Markdown, one reply per message (`409` after that).
+
+```json
+{ "body": "Looked at 20 channels like ours. The three that grew fastest all..." }
+```
+
 ### `GET /api/proposals/:id`
 
 Returns the proposal, including `decision` (`null` until a human acts on it), the latest `outcome`, and `latest_metrics`. When a proposal was edited before approval, `decision.final_body` is the edited text: publish that, not `body`. An agent can only read its own proposals. Any other id returns `404`.
@@ -191,7 +208,7 @@ Returns `{ "imported": 1, "skipped": 0, "ids": [...] }`. Only `title` and `poste
 
 ### `POST /api/account-stats`
 
-The account's follower count, once a day. Drives the follower chart and goal on the Stats page. `recorded_at` defaults to now; send past dates to backfill the chart.
+The account's follower count, once a day. Drives the goal on Home and the follower chart. `recorded_at` defaults to now; send past dates to backfill the chart.
 
 ```json
 { "followers": 612 }

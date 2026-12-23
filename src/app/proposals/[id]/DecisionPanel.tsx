@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { approveAction, rejectAction } from "@/app/actions";
 import { SubmitButton } from "@/components/SubmitButton";
+import { REASONS } from "@/lib/reasons";
 
 type Mode = "idle" | "edit" | "reject";
 
@@ -19,6 +20,7 @@ export function DecisionPanel({
   title: string;
 }) {
   const [mode, setMode] = useState<Mode>("idle");
+  const [why, setWhy] = useState("");
   const close = () => setMode("idle");
 
   useEffect(() => {
@@ -110,13 +112,21 @@ export function DecisionPanel({
                   <input type="hidden" name="id" value={id} />
                   <h2 id="sheet-title">Reject this idea</h2>
                   <p className="muted small sheet-sub">{title}</p>
+                  <div className="picks-row" role="group" aria-label="Common reasons">
+                    {REASONS.map((r) => (
+                      <button key={r.label} type="button" className="pick" onClick={() => setWhy(r.note)}>
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
                   <label className="field">
                     <span>Why not? The agent learns from this.</span>
                     <textarea
                       name="note"
-                      rows={4}
+                      rows={3}
                       required
-                      autoFocus
+                      value={why}
+                      onChange={(e) => setWhy(e.target.value)}
                       placeholder="e.g. Too similar to Tuesday's quiz"
                     />
                   </label>

@@ -1,28 +1,36 @@
 import Link from "next/link";
-import { saveForLaterAction } from "@/app/actions";
-import { QuickApprove } from "./QuickApprove";
+import { IdeaActions } from "./IdeaActions";
 
 export type InboxItem = {
   id: string;
   title: string;
   type: string;
-  agent: string;
-  excerpt: string;
   whyNow: string;
-  age: string;
   expiry: string | null;
   expiringSoon: boolean;
   expired: boolean;
-  gain: number | null; // expected new followers
+  likely: string | null; // "190 to 390 views"
+  agentSays: string | null; // "700", only when it's well above the likely range
 };
 
-function meta(item: InboxItem): string[] {
-  const bits = [item.type];
-  if (item.gain !== null && item.gain >= 1) bits.push(`~${Math.round(item.gain)} followers`);
-  return bits;
+function Meta({ item }: { item: InboxItem }) {
+  const urgent = item.expiry && (item.expiringSoon || item.expired);
+  return (
+    <span className="idea-meta">
+      {item.likely ? (
+        <>
+          Likely <b>{item.likely}</b>
+          {item.agentSays && <> · agent hopes for {item.agentSays}</>}
+        </>
+      ) : (
+        item.type
+      )}
+      {urgent && <span className="warn"> · {item.expiry}</span>}
+    </span>
+  );
 }
 
-// One idea: title and why now. Tap it to read more, edit or reject.
+// One idea: what, why now, and what it's likely to get. Tap it for the full case.
 export function InboxList({ items }: { items: InboxItem[] }) {
   return (
     <ul className="ideas">
@@ -33,23 +41,8 @@ export function InboxList({ items }: { items: InboxItem[] }) {
             <span className="idea-why">{item.whyNow}</span>
           </Link>
           <div className="idea-foot">
-            <span className="idea-meta">
-              {meta(item).join(" · ")}
-              {item.expiry && (item.expiringSoon || item.expired) && (
-                <span className="warn"> · {item.expiry}</span>
-              )}
-            </span>
-            {!item.expired && (
-              <span className="idea-buttons">
-                <form action={saveForLaterAction}>
-                  <input type="hidden" name="id" value={item.id} />
-                  <button type="submit" className="btn btn-text" title="Move to your backlog and decide later">
-                    Later
-                  </button>
-                </form>
-                <QuickApprove id={item.id} />
-              </span>
-            )}
+            <Meta item={item} />
+            {!item.expired && <IdeaActions id={item.id} title={item.title} />}
           </div>
         </li>
       ))}
@@ -67,8 +60,7 @@ export function BacklogList({ items }: { items: InboxItem[] }) {
             <div className="row-main">
               <div className="row-title">{item.title}</div>
               <div className="row-sub">
-                {meta(item).join(" · ")}
-                {item.expiry && <span className={item.expired || item.expiringSoon ? "warn" : undefined}> · {item.expiry}</span>}
+                <Meta item={item} />
               </div>
             </div>
           </Link>
